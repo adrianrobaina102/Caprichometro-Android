@@ -75,6 +75,9 @@ object ImageCompressor {
                 outputStream.reset()
                 workingBitmap.compress(format, 40, outputStream)
             }
+            if (outputStream.size() > maxOutputBytes) {
+                throw IllegalArgumentException("La imagen supera el límite permitido para Firestore")
+            }
             outputStream.toByteArray()
         } finally {
             if (!workingBitmap.isRecycled) {
