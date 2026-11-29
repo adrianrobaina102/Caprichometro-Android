@@ -37,7 +37,7 @@ class AndroidLocationRepository(
         private const val MAX_CACHED_LOCATION_AGE_MS = 10 * 60_000L
         private const val MAX_FALLBACK_MEMORY_AGE_MS = 2 * 60_000L
         private const val MAX_ACCEPTABLE_ACCURACY_METERS = 20_000f
-        private const val CURRENT_LOCATION_TIMEOUT_MS = 2_500L
+        private const val CURRENT_LOCATION_TIMEOUT_MS = 5_000L
     }
 
     private data class MemoryCachedLocation(
