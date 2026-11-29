@@ -31,6 +31,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 
 data class PendingVoteAction(
     val capriceId: String,
@@ -75,6 +76,8 @@ class ActivePollViewModel(
     private var placeNameJob: Job? = null
     private val requestedVoterIds = ConcurrentHashMap.newKeySet<String>()
     private var hasLoadedVotesForCurrentPoll: Boolean = false
+    private val inFlightVoteGuard = AtomicBoolean(false)
+    private val inFlightDecisionGuard = AtomicBoolean(false)
 
     fun clearError() {
         _state.update { it.copy(errorMessage = null, pendingVoteRetry = null) }
@@ -132,6 +135,8 @@ class ActivePollViewModel(
         placeNameJob = null
         requestedVoterIds.clear()
         hasLoadedVotesForCurrentPoll = false
+        inFlightVoteGuard.set(false)
+        inFlightDecisionGuard.set(false)
         _state.value = ActivePollUiState()
     }
 
@@ -328,53 +333,63 @@ class ActivePollViewModel(
     fun castVote(option: Int, allowChange: Boolean = false, suppressAlreadyVotedError: Boolean = false) {
         val caprice = _state.value.caprice ?: return
         val currentUserId = _state.value.currentUserId
-        if (currentUserId.isBlank() || _state.value.isCastingVote) return
+        if (currentUserId.isBlank() || !inFlightVoteGuard.compareAndSet(false, true)) return
 
+        _state.update { it.copy(isCastingVote = true, errorMessage = null, pendingVoteRetry = null) }
         viewModelScope.launch {
-            _state.update { it.copy(isCastingVote = true, errorMessage = null, pendingVoteRetry = null) }
+            try {
+                val result = castVoteUseCase.execute(caprice, currentUserId, option, allowChange = allowChange)
 
-            val result = castVoteUseCase.execute(caprice, currentUserId, option, allowChange = allowChange)
-
-            result.fold(
-                onSuccess = {
-                    val newVote = Vote(capriceId = caprice.id, voterId = currentUserId, option = option)
-                    _state.update { current ->
-                        if (current.caprice?.id != caprice.id || current.currentUserId != currentUserId) return@update current
-                        val updatedVotes = current.votes.filterNot { it.voterId == currentUserId } + newVote
-                        current.copy(
-                            isCastingVote = false,
-                            userVote = newVote,
-                            votes = updatedVotes,
-                            pendingVoteRetry = null,
-                            pollState = resolveCurrentPollState(caprice, currentUserId, newVote, updatedVotes)
-                        )
-                    }
-                },
-                onFailure = { error ->
-                    val alreadyVoted = suppressAlreadyVotedError &&
-                        error.message?.contains("Ya has votado", ignoreCase = true) == true
-                    _state.update { current ->
-                        if (current.caprice?.id != caprice.id || current.currentUserId != currentUserId) return@update current
-                        if (alreadyVoted) {
+                result.fold(
+                    onSuccess = {
+                        val newVote = Vote(capriceId = caprice.id, voterId = currentUserId, option = option)
+                        _state.update { current ->
+                            if (current.caprice?.id != caprice.id || current.currentUserId != currentUserId) return@update current
+                            val updatedVotes = current.votes.filterNot { it.voterId == currentUserId } + newVote
                             current.copy(
                                 isCastingVote = false,
-                                errorMessage = null,
-                                pendingVoteRetry = null
-                            )
-                        } else {
-                            current.copy(
-                                isCastingVote = false,
-                                errorMessage = error.message ?: "No se pudo emitir el voto",
-                                pendingVoteRetry = PendingVoteAction(
-                                    capriceId = caprice.id,
-                                    option = option,
-                                    allowChange = allowChange
-                                )
+                                userVote = newVote,
+                                votes = updatedVotes,
+                                pendingVoteRetry = null,
+                                pollState = resolveCurrentPollState(caprice, currentUserId, newVote, updatedVotes)
                             )
                         }
+                    },
+                    onFailure = { error ->
+                        val alreadyVoted = suppressAlreadyVotedError &&
+                            error.message?.contains("Ya has votado", ignoreCase = true) == true
+                        _state.update { current ->
+                            if (current.caprice?.id != caprice.id || current.currentUserId != currentUserId) return@update current
+                            if (alreadyVoted) {
+                                current.copy(
+                                    isCastingVote = false,
+                                    errorMessage = null,
+                                    pendingVoteRetry = null
+                                )
+                            } else {
+                                current.copy(
+                                    isCastingVote = false,
+                                    errorMessage = error.message ?: "No se pudo emitir el voto",
+                                    pendingVoteRetry = PendingVoteAction(
+                                        capriceId = caprice.id,
+                                        option = option,
+                                        allowChange = allowChange
+                                    )
+                                )
+                            }
+                        }
+                    }
+                )
+            } finally {
+                inFlightVoteGuard.set(false)
+                _state.update { current ->
+                    if (current.caprice?.id != caprice.id || current.currentUserId != currentUserId || !current.isCastingVote) {
+                        current
+                    } else {
+                        current.copy(isCastingVote = false)
                     }
                 }
-            )
+            }
         }
     }
 
@@ -393,35 +408,46 @@ class ActivePollViewModel(
         val caprice = _state.value.caprice ?: return
         val currentUserId = _state.value.currentUserId
         val useCase = updateFinalDecisionUseCase ?: return
-        if (currentUserId.isBlank() || _state.value.isSavingFinalDecision) return
+        if (currentUserId.isBlank() || !inFlightDecisionGuard.compareAndSet(false, true)) return
 
+        _state.update { it.copy(isSavingFinalDecision = true, errorMessage = null) }
         viewModelScope.launch {
-            _state.update { it.copy(isSavingFinalDecision = true, errorMessage = null) }
-            val result = useCase.execute(caprice, currentUserId, decision)
-            result.fold(
-                onSuccess = { updatedCaprice ->
-                    _state.update { current ->
-                        if (current.caprice?.id != caprice.id) return@update current
-                        current.copy(
-                            caprice = updatedCaprice,
-                            isSavingFinalDecision = false,
-                            errorMessage = null
-                        )
+            try {
+                val result = useCase.execute(caprice, currentUserId, decision)
+                result.fold(
+                    onSuccess = { updatedCaprice ->
+                        _state.update { current ->
+                            if (current.caprice?.id != caprice.id) return@update current
+                            current.copy(
+                                caprice = updatedCaprice,
+                                isSavingFinalDecision = false,
+                                errorMessage = null
+                            )
+                        }
+                        if (_state.value.caprice?.id == caprice.id) {
+                            onUpdated?.invoke(updatedCaprice)
+                        }
+                    },
+                    onFailure = { error ->
+                        _state.update { current ->
+                            if (current.caprice?.id != caprice.id) return@update current
+                            current.copy(
+                                isSavingFinalDecision = false,
+                                errorMessage = error.message ?: "No se pudo guardar tu decisión final"
+                            )
+                        }
                     }
-                    if (_state.value.caprice?.id == caprice.id) {
-                        onUpdated?.invoke(updatedCaprice)
-                    }
-                },
-                onFailure = { error ->
-                    _state.update { current ->
-                        if (current.caprice?.id != caprice.id) return@update current
-                        current.copy(
-                            isSavingFinalDecision = false,
-                            errorMessage = error.message ?: "No se pudo guardar tu decisión final"
-                        )
+                )
+            } finally {
+                inFlightDecisionGuard.set(false)
+                _state.update { current ->
+                    if (current.caprice?.id != caprice.id || !current.isSavingFinalDecision) {
+                        current
+                    } else {
+                        current.copy(isSavingFinalDecision = false)
                     }
                 }
-            )
+            }
         }
     }
 

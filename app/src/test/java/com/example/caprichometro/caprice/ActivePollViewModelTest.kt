@@ -280,4 +280,48 @@ class ActivePollViewModelTest {
         assertThat(vm.state.value.caprice?.finalDecision).isEqualTo(2)
         assertThat(vm.state.value.caprice?.finalDecisionAt).isEqualTo(123_456L)
     }
+
+    @Test
+    fun `castVote ignora pulsaciones concurrentes hasta completar el envio en curso`() = runTest {
+        val castVoteUseCase = mockk<CastVoteUseCase>()
+        val voteRepo = mockk<VoteRepository>()
+        val activeCaprice = Caprice(
+            id = "cap_race",
+            userId = "author_1",
+            question = "¿Voto único?",
+            answer1 = "Sí",
+            answer2 = "No",
+            timestamp = System.currentTimeMillis()
+        )
+        coEvery { voteRepo.getUserVote("cap_race", "voter_1") } returns Result.success(null)
+        coEvery { castVoteUseCase.execute(activeCaprice, "voter_1", 1, allowChange = false) } coAnswers {
+            kotlinx.coroutines.delay(50)
+            Result.success(Unit)
+        }
+
+        val vm = ActivePollViewModel(
+            castVoteUseCase = castVoteUseCase,
+            observeVotesUseCase = mockk {
+                every { execute("cap_race") } returns flowOf(emptyList())
+            },
+            calculateVerdictUseCase = CalculateVerdictUseCase(),
+            voteRepository = voteRepo
+        )
+        vm.initialize(activeCaprice, currentUserId = "voter_1")
+        testScheduler.runCurrent()
+
+        repeat(20) {
+            vm.castVote(option = 1, allowChange = false)
+        }
+        assertThat(vm.state.value.isCastingVote).isTrue()
+
+        testScheduler.advanceTimeBy(100)
+        testScheduler.runCurrent()
+
+        io.mockk.coVerify(exactly = 1) {
+            castVoteUseCase.execute(activeCaprice, "voter_1", 1, allowChange = false)
+        }
+        assertThat(vm.state.value.isCastingVote).isFalse()
+        assertThat(vm.state.value.userVote?.option).isEqualTo(1)
+    }
 }
