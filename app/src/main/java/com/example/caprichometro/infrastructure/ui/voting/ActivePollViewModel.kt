@@ -53,7 +53,8 @@ data class ActivePollUiState(
     val isResolvingPlaceName: Boolean = false,
     val voterProfiles: Map<String, UserProfile> = emptyMap(),
     val errorMessage: String? = null,
-    val pendingVoteRetry: PendingVoteAction? = null
+    val pendingVoteRetry: PendingVoteAction? = null,
+    val closureNotice: String? = null
 )
 
 class ActivePollViewModel(
@@ -81,6 +82,10 @@ class ActivePollViewModel(
 
     fun clearError() {
         _state.update { it.copy(errorMessage = null, pendingVoteRetry = null) }
+    }
+
+    fun consumeClosureNotice() {
+        _state.update { it.copy(closureNotice = null) }
     }
 
     fun resolveVoterProfilesIfNeeded(
@@ -358,16 +363,27 @@ class ActivePollViewModel(
                     onFailure = { error ->
                         val alreadyVoted = suppressAlreadyVotedError &&
                             error.message?.contains("Ya has votado", ignoreCase = true) == true
+                        val closedError = PollTiming.isPollExpired(caprice.timestamp) ||
+                            error.message?.contains("ya ha cerrado", ignoreCase = true) == true
                         _state.update { current ->
                             if (current.caprice?.id != caprice.id || current.currentUserId != currentUserId) return@update current
-                            if (alreadyVoted) {
-                                current.copy(
+                            when {
+                                alreadyVoted -> current.copy(
                                     isCastingVote = false,
                                     errorMessage = null,
                                     pendingVoteRetry = null
                                 )
-                            } else {
-                                current.copy(
+                                closedError -> current.copy(
+                                    isCastingVote = false,
+                                    errorMessage = error.message ?: "La votación ya ha cerrado (límite de 5 minutos alcanzado)",
+                                    pendingVoteRetry = null,
+                                    closureNotice = if (allowChange) {
+                                        "La votación cerró antes de guardar tu cambio."
+                                    } else {
+                                        "La votación ya ha cerrado (límite de 5 minutos alcanzado)"
+                                    }
+                                )
+                                else -> current.copy(
                                     isCastingVote = false,
                                     errorMessage = error.message ?: "No se pudo emitir el voto",
                                     pendingVoteRetry = PendingVoteAction(
@@ -398,7 +414,12 @@ class ActivePollViewModel(
         val currentCaprice = _state.value.caprice ?: return
         if (currentCaprice.id != pending.capriceId) return
         if (PollTiming.isPollExpired(currentCaprice.timestamp)) {
-            _state.update { it.copy(pendingVoteRetry = null) }
+            _state.update {
+                it.copy(
+                    pendingVoteRetry = null,
+                    closureNotice = "La votación cerró antes de poder enviar tu voto pendiente."
+                )
+            }
             return
         }
         castVote(option = pending.option, allowChange = pending.allowChange, suppressAlreadyVotedError = true)

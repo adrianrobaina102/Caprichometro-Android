@@ -52,6 +52,7 @@ import com.example.caprichometro.infrastructure.ui.components.UserAvatar
 import com.example.caprichometro.infrastructure.ui.components.localizedUiMessage
 import androidx.compose.material.icons.filled.Search
 import kotlinx.coroutines.delay
+import android.widget.Toast
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -147,10 +148,53 @@ fun ActivePollScreen(
         viewModel == null -> localIsExpired
         else -> false
     }
+    val userOption = (currentPollState as? PollState.Voted)?.selectedOption
+    var isRectifyingVote by remember(caprice?.id, userOption) { mutableStateOf(false) }
+    var wasOpenBeforeExpire by remember(caprice?.id) { mutableStateOf(false) }
+    var wasUnvotedBeforeExpire by remember(caprice?.id) { mutableStateOf(false) }
+    LaunchedEffect(currentPollState) {
+        if (currentPollState is PollState.Active ||
+            currentPollState is PollState.Voted ||
+            currentPollState is PollState.Author
+        ) {
+            wasOpenBeforeExpire = true
+            wasUnvotedBeforeExpire = currentPollState is PollState.Active
+        }
+    }
 
-    // Auto-transición suave al expirar el temporizador
+    val resources = androidx.compose.ui.platform.LocalResources.current
+    LaunchedEffect(vmState?.closureNotice, vmState?.caprice?.id) {
+        val notice = vmState?.closureNotice ?: return@LaunchedEffect
+        Toast.makeText(
+            context,
+            com.example.caprichometro.infrastructure.ui.components.UiErrorTranslator.translate(notice, resources),
+            Toast.LENGTH_LONG
+        ).show()
+        viewModel?.consumeClosureNotice()
+    }
+
+    // Auto-transición suave al expirar el temporizador + aviso si cerró justo al votar o rectificar
     LaunchedEffect(isPollExpired) {
         if (isPollExpired) {
+            if (wasOpenBeforeExpire) {
+                when {
+                    isRectifyingVote -> {
+                        isRectifyingVote = false
+                        Toast.makeText(
+                            context,
+                            resources.getString(R.string.err_vote_closed_while_rectifying),
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                    wasUnvotedBeforeExpire -> {
+                        Toast.makeText(
+                            context,
+                            resources.getString(R.string.poll_closed_notice_toast),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            }
             delay(1200L)
             onTimerFinished()
         }
@@ -483,8 +527,6 @@ fun ActivePollScreen(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    val userOption = (currentPollState as? PollState.Voted)?.selectedOption
-                    var isRectifyingVote by remember(caprice.id, userOption) { mutableStateOf(false) }
                     val canVote = (currentPollState is PollState.Active ||
                         (currentPollState is PollState.Voted && isRectifyingVote)) &&
                         !isPollExpired && !(vmState?.isCastingVote ?: false)

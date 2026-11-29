@@ -490,4 +490,7 @@
     <string name="err_vote_invalid_final_decision">La decisión final debe ser 1 o 2</string>
     <string name="err_vote_wait_until_closed">Espera a que termine la votación para confirmar tu decisión</string>
     <string name="err_vote_invalid_voter">El usuario votante no es válido</string>
+    <string name="err_vote_closed_while_rectifying">La votación cerró antes de guardar tu cambio.</string>
+    <string name="err_vote_closed_pending_lost">La votación cerró antes de poder enviar tu voto pendiente.</string>
+    <string name="poll_closed_notice_toast">¡Tiempo agotado! La votación ha cerrado.</string>
 </resources>

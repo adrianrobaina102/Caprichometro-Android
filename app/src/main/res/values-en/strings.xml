@@ -490,4 +490,7 @@
     <string name="err_vote_invalid_final_decision">Final decision must be 1 or 2</string>
     <string name="err_vote_wait_until_closed">Wait until voting ends to confirm your decision</string>
     <string name="err_vote_invalid_voter">Invalid voter</string>
+    <string name="err_vote_closed_while_rectifying">Voting closed before your change was saved.</string>
+    <string name="err_vote_closed_pending_lost">Voting closed before your pending vote could be sent.</string>
+    <string name="poll_closed_notice_toast">Time\'s up! Voting has closed.</string>
 </resources>

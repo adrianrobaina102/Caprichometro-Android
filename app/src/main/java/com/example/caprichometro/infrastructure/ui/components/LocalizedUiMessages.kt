@@ -122,6 +122,8 @@ internal object UiErrorTranslator {
         "Ya has votado en este capricho" to R.string.err_vote_already_voted,
         "Solo los amigos del autor pueden votar en este capricho" to R.string.err_vote_friends_only,
         "No puedes votar en este capricho por un bloqueo entre ambos usuarios" to R.string.err_vote_blocked,
+        "La votación cerró antes de guardar tu cambio." to R.string.err_vote_closed_while_rectifying,
+        "La votación cerró antes de poder enviar tu voto pendiente." to R.string.err_vote_closed_pending_lost,
         "No se pudo comprobar tu voto anterior" to R.string.err_vote_check_previous_failed,
         "No se pudo comprobar el estado de bloqueo" to R.string.err_vote_check_block_failed,
         "No se pudieron sincronizar los votos" to R.string.err_vote_sync_failed,

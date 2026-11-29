@@ -202,7 +202,7 @@ class ActivePollViewModelTest {
     }
 
     @Test
-    fun `castVote guarda pendingVoteRetry al fallar y retryPendingVoteIfAny lo reintenta con exito`() = runTest {
+    fun `castVote guarda pendingVoteRetry al fallar y retryPendingVoteIfAny lo reintenta con exito`() = runTest(testDispatcher) {
         val voteRepo = mockk<VoteRepository>()
         val castVoteUseCase = mockk<CastVoteUseCase>()
         val observeVotesUseCase = mockk<ObserveVotesUseCase>()
@@ -228,22 +228,27 @@ class ActivePollViewModelTest {
             calculateVerdictUseCase = calculateVerdictUseCase,
             voteRepository = voteRepo
         )
-        vm.initialize(activeCaprice, currentUserId = "voter_1")
-        testScheduler.runCurrent()
+        try {
+            vm.initialize(activeCaprice, currentUserId = "voter_1")
+            testScheduler.runCurrent()
 
-        vm.castVote(option = 1)
-        testScheduler.runCurrent()
+            vm.castVote(option = 1)
+            testScheduler.runCurrent()
 
-        assertThat(vm.state.value.errorMessage).isEqualTo("Sin conexión")
-        assertThat(vm.state.value.pendingVoteRetry?.capriceId).isEqualTo("cap_retry")
-        assertThat(vm.state.value.pendingVoteRetry?.option).isEqualTo(1)
+            assertThat(vm.state.value.errorMessage).isEqualTo("Sin conexión")
+            assertThat(vm.state.value.pendingVoteRetry?.capriceId).isEqualTo("cap_retry")
+            assertThat(vm.state.value.pendingVoteRetry?.option).isEqualTo(1)
 
-        vm.retryPendingVoteIfAny()
-        testScheduler.runCurrent()
+            vm.retryPendingVoteIfAny()
+            testScheduler.runCurrent()
 
-        assertThat(vm.state.value.errorMessage).isNull()
-        assertThat(vm.state.value.pendingVoteRetry).isNull()
-        assertThat(vm.state.value.userVote?.option).isEqualTo(1)
+            assertThat(vm.state.value.errorMessage).isNull()
+            assertThat(vm.state.value.pendingVoteRetry).isNull()
+            assertThat(vm.state.value.userVote?.option).isEqualTo(1)
+        } finally {
+            vm.reset()
+            testScheduler.runCurrent()
+        }
     }
 
     @Test
@@ -282,7 +287,7 @@ class ActivePollViewModelTest {
     }
 
     @Test
-    fun `castVote ignora pulsaciones concurrentes hasta completar el envio en curso`() = runTest {
+    fun `castVote ignora pulsaciones concurrentes hasta completar el envio en curso`() = runTest(testDispatcher) {
         val castVoteUseCase = mockk<CastVoteUseCase>()
         val voteRepo = mockk<VoteRepository>()
         val activeCaprice = Caprice(
@@ -307,21 +312,90 @@ class ActivePollViewModelTest {
             calculateVerdictUseCase = CalculateVerdictUseCase(),
             voteRepository = voteRepo
         )
-        vm.initialize(activeCaprice, currentUserId = "voter_1")
-        testScheduler.runCurrent()
+        try {
+            vm.initialize(activeCaprice, currentUserId = "voter_1")
+            testScheduler.runCurrent()
 
-        repeat(20) {
+            repeat(20) {
+                vm.castVote(option = 1, allowChange = false)
+            }
+            assertThat(vm.state.value.isCastingVote).isTrue()
+
+            testScheduler.advanceTimeBy(100)
+            testScheduler.runCurrent()
+
+            io.mockk.coVerify(exactly = 1) {
+                castVoteUseCase.execute(activeCaprice, "voter_1", 1, allowChange = false)
+            }
+            assertThat(vm.state.value.isCastingVote).isFalse()
+            assertThat(vm.state.value.userVote?.option).isEqualTo(1)
+        } finally {
+            vm.reset()
+            testScheduler.runCurrent()
+        }
+    }
+
+    @Test
+    fun `castVote rechazado por cierre no crea pendingVoteRetry y retry expirado emite closureNotice`() = runTest(testDispatcher) {
+        val castVoteUseCase = mockk<CastVoteUseCase>()
+        val voteRepo = mockk<VoteRepository>()
+        val currentTs = System.currentTimeMillis()
+        val caprice = Caprice(
+            id = "cap_close",
+            userId = "author_1",
+            question = "¿Voto tardío?",
+            answer1 = "Sí",
+            answer2 = "No",
+            timestamp = currentTs
+        )
+        coEvery { voteRepo.getUserVote("cap_close", "voter_1") } returns Result.success(null)
+        coEvery { castVoteUseCase.execute(caprice, "voter_1", 2, allowChange = true) } returns
+            Result.failure(IllegalStateException("La votación ya ha cerrado (límite de 5 minutos alcanzado)"))
+
+        val vm = ActivePollViewModel(
+            castVoteUseCase = castVoteUseCase,
+            observeVotesUseCase = mockk {
+                every { execute(any()) } returns flowOf(emptyList())
+            },
+            calculateVerdictUseCase = CalculateVerdictUseCase(),
+            voteRepository = voteRepo
+        )
+        try {
+            vm.initialize(caprice, currentUserId = "voter_1")
+            testScheduler.runCurrent()
+
+            vm.castVote(option = 2, allowChange = true)
+            testScheduler.runCurrent()
+
+            assertThat(vm.state.value.pendingVoteRetry).isNull()
+            assertThat(vm.state.value.closureNotice).isEqualTo("La votación cerró antes de guardar tu cambio.")
+            vm.consumeClosureNotice()
+            assertThat(vm.state.value.closureNotice).isNull()
+
+            // Si había un voto pendiente offline y la encuesta ya expiró al reintentar, avisa al usuario
+            val almostExpired = caprice.copy(
+                id = "cap_soon",
+                timestamp = System.currentTimeMillis() - com.example.caprichometro.domain.model.PollTiming.POLL_DURATION_MILLIS + 180L
+            )
+            coEvery { voteRepo.getUserVote("cap_soon", "voter_1") } returns Result.success(null)
+            coEvery { castVoteUseCase.execute(almostExpired, "voter_1", 1, allowChange = false) } returns
+                Result.failure(IllegalStateException("Sin conexión"))
+
+            vm.initialize(almostExpired, currentUserId = "voter_1")
+            testScheduler.runCurrent()
+
             vm.castVote(option = 1, allowChange = false)
-        }
-        assertThat(vm.state.value.isCastingVote).isTrue()
+            testScheduler.runCurrent()
+            assertThat(vm.state.value.pendingVoteRetry).isNotNull()
 
-        testScheduler.advanceTimeBy(100)
-        testScheduler.runCurrent()
+            Thread.sleep(250)
+            vm.retryPendingVoteIfAny()
 
-        io.mockk.coVerify(exactly = 1) {
-            castVoteUseCase.execute(activeCaprice, "voter_1", 1, allowChange = false)
+            assertThat(vm.state.value.pendingVoteRetry).isNull()
+            assertThat(vm.state.value.closureNotice).isEqualTo("La votación cerró antes de poder enviar tu voto pendiente.")
+        } finally {
+            vm.reset()
+            testScheduler.runCurrent()
         }
-        assertThat(vm.state.value.isCastingVote).isFalse()
-        assertThat(vm.state.value.userVote?.option).isEqualTo(1)
     }
 }
