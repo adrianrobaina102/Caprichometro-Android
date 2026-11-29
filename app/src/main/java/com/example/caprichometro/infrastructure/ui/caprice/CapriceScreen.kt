@@ -294,21 +294,27 @@ fun CapriceScreen(
                     isSubmitting = true
                     coroutineScope.launch {
                         val trimmedQuestion = questionText.trim()
+                        var photoProcessError: String? = null
                         val imageBytes = selectedImageUri?.let { uri ->
                             try {
                                 ImageCompressor.compressUriToWebP(context, uri)
                             } catch (e: CancellationException) {
                                 throw e
-                            } catch (_: Exception) {
+                            } catch (e: Exception) {
+                                photoProcessError = e.message
                                 null
                             }
                         }
 
                         if (selectedImageUri != null && imageBytes == null) {
                             isSubmitting = false
+                            val readableError = photoProcessError
+                                ?.takeIf { it.isNotBlank() }
+                                ?.let { UiErrorTranslator.translate(it, resources) }
+                                ?: resources.getString(R.string.create_photo_process_error)
                             Toast.makeText(
                                 context,
-                                resources.getString(R.string.create_photo_process_error),
+                                readableError,
                                 Toast.LENGTH_SHORT
                             ).show()
                             return@launch
@@ -746,7 +752,7 @@ fun CapriceScreen(
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(
                             imageVector = AppIcons.PhotoCamera,
-                            contentDescription = "Añadir foto",
+                            contentDescription = stringResource(R.string.create_add_photo_desc),
                             tint = LimeGreen,
                             modifier = Modifier.size(28.dp)
                         )
@@ -812,7 +818,7 @@ fun CapriceScreen(
                 }
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = "Elegir amigos",
+                    contentDescription = stringResource(R.string.create_choose_friends_desc),
                     tint = TextGray
                 )
             }

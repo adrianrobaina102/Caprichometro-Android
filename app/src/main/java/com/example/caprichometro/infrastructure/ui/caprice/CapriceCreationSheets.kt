@@ -90,7 +90,7 @@ internal fun CapricePhotoSourceSheet(
             ) {
                 Icon(
                     imageVector = AppIcons.Image,
-                    contentDescription = "Galería",
+                    contentDescription = stringResource(R.string.create_photo_gallery),
                     tint = LimeGreen,
                     modifier = Modifier.size(24.dp)
                 )
@@ -118,13 +118,13 @@ internal fun CapricePhotoSourceSheet(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Delete,
-                        contentDescription = "Quitar foto",
+                        contentDescription = stringResource(R.string.create_photo_remove),
                         tint = Color(0xFFFF5252),
                         modifier = Modifier.size(24.dp)
                     )
                     Spacer(modifier = Modifier.width(14.dp))
                     Text(
-                        text = "Quitar foto",
+                        text = stringResource(R.string.create_photo_remove),
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Medium,
                         color = Color(0xFFFF5252)

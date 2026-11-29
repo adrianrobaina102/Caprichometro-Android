@@ -645,7 +645,11 @@ fun ProfileScreen(
 
     // Pantalla Principal de Perfil (Perfil · Recuerdos y Perfil · Estadísticas)
     val rawUsername = state.profile?.username?.removePrefix("@")
-        ?: if (state.isOwnProfile) "Mi Perfil" else "Usuario"
+        ?: if (state.isOwnProfile) {
+            stringResource(R.string.profile_default_name)
+        } else {
+            stringResource(R.string.profile_default_other_user)
+        }
     val displayName = rawUsername.replaceFirstChar { it.uppercaseChar() }
 
     val totalDudas = state.caprices.size
