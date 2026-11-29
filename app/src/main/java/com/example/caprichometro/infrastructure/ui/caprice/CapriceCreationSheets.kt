@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import com.example.caprichometro.infrastructure.ui.components.AppIcons
@@ -17,6 +18,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -53,7 +57,8 @@ internal fun CapricePhotoSourceSheet(
                 text = stringResource(R.string.create_photo_sheet_title),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.White
+                color = Color.White,
+                modifier = Modifier.semantics { heading() }
             )
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -61,7 +66,7 @@ internal fun CapricePhotoSourceSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
-                    .clickable(onClick = onTakePhoto)
+                    .clickable(role = Role.Button, onClick = onTakePhoto)
                     .padding(vertical = 14.dp, horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -84,13 +89,13 @@ internal fun CapricePhotoSourceSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
-                    .clickable(onClick = onPickGallery)
+                    .clickable(role = Role.Button, onClick = onPickGallery)
                     .padding(vertical = 14.dp, horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
                     imageVector = AppIcons.Image,
-                    contentDescription = stringResource(R.string.create_photo_gallery),
+                    contentDescription = null,
                     tint = LimeGreen,
                     modifier = Modifier.size(24.dp)
                 )
@@ -112,14 +117,14 @@ internal fun CapricePhotoSourceSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .clickable(onClick = onRemovePhoto)
+                        .clickable(role = Role.Button, onClick = onRemovePhoto)
                         .padding(vertical = 14.dp, horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
                         imageVector = Icons.Default.Delete,
-                        contentDescription = stringResource(R.string.create_photo_remove),
-                        tint = Color(0xFFFF5252),
+                        contentDescription = null,
+                        tint = Color(0xFFFF6B6B),
                         modifier = Modifier.size(24.dp)
                     )
                     Spacer(modifier = Modifier.width(14.dp))
@@ -127,7 +132,7 @@ internal fun CapricePhotoSourceSheet(
                         text = stringResource(R.string.create_photo_remove),
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Medium,
-                        color = Color(0xFFFF5252)
+                        color = Color(0xFFFF6B6B)
                     )
                 }
             }
@@ -165,7 +170,8 @@ internal fun CapriceAudienceSheet(
                     text = stringResource(R.string.create_audience_sheet_title),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White
+                    color = Color.White,
+                    modifier = Modifier.semantics { heading() }
                 )
                 if (friends.isNotEmpty()) {
                     val allSelected = selectAllFriends || effectiveSelectedFriendIds.size == friends.size
@@ -219,14 +225,19 @@ internal fun CapriceAudienceSheet(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .defaultMinSize(minHeight = 48.dp)
                                 .clip(RoundedCornerShape(10.dp))
-                                .clickable { toggleFriendSelection(friend.uid) }
+                                .toggleable(
+                                    value = isChecked,
+                                    role = Role.Checkbox,
+                                    onValueChange = { toggleFriendSelection(friend.uid) }
+                                )
                                 .padding(vertical = 8.dp, horizontal = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Checkbox(
                                 checked = isChecked,
-                                onCheckedChange = { toggleFriendSelection(friend.uid) },
+                                onCheckedChange = null,
                                 colors = CheckboxDefaults.colors(
                                     checkedColor = LimeGreen,
                                     checkmarkColor = Color.Black,
@@ -239,7 +250,8 @@ internal fun CapriceAudienceSheet(
                                 username = friend.username,
                                 size = 32.dp,
                                 backgroundColor = LimeGreen,
-                                fontSize = 13.sp
+                                fontSize = 13.sp,
+                                decorative = true
                             )
                             Spacer(modifier = Modifier.width(10.dp))
                             Column(modifier = Modifier.weight(1f)) {

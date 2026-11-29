@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -31,6 +32,12 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import com.example.caprichometro.domain.model.CapricePrice
 import androidx.compose.ui.text.style.TextAlign
@@ -270,25 +277,33 @@ fun ActivePollScreen(
                     fontSize = 18.sp,
                     modifier = Modifier
                         .weight(1f)
-                        .then(
-                            if (authorTapAction != null) {
-                                Modifier.clickable { authorTapAction() }
-                            } else Modifier
-                        ),
+                        .semantics { heading() },
                     textAlign = TextAlign.Center
                 )
-                UserAvatar(
-                    photoUrl = authorPhotoUrl.orEmpty(),
-                    username = avatarUsername,
-                    size = 32.dp,
-                    backgroundColor = LimeGreen,
-                    fontSize = 14.sp,
-                    modifier = if (authorTapAction != null) {
-                        Modifier.clickable { authorTapAction() }
-                    } else {
-                        Modifier
-                    }
-                )
+                val openAuthorLabel = cleanAuthor?.let { stringResource(R.string.feed_open_author_profile_action, it) }
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .then(
+                            if (authorTapAction != null) {
+                                Modifier.clickable(
+                                    role = Role.Button,
+                                    onClickLabel = openAuthorLabel
+                                ) { authorTapAction() }
+                            } else Modifier
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    UserAvatar(
+                        photoUrl = authorPhotoUrl.orEmpty(),
+                        username = avatarUsername,
+                        size = 32.dp,
+                        backgroundColor = LimeGreen,
+                        fontSize = 14.sp,
+                        decorative = true
+                    )
+                }
             }
         }
     ) { paddingValues ->
@@ -312,18 +327,24 @@ fun ActivePollScreen(
                 else -> stringResource(R.string.poll_fallback_type)
             }
             val localizedTypeUpper = localizedType.uppercase(Locale.getDefault())
+            val openAuthorPillLabel = cleanAuthor?.let { stringResource(R.string.feed_open_author_profile_action, it) }
             Box(
                 modifier = Modifier
+                    .defaultMinSize(minHeight = 48.dp)
                     .clip(RoundedCornerShape(50))
                     .background(Color(0xFF1A1A1A), RoundedCornerShape(50))
                     .then(
                         if (authorTapAction != null) {
-                            Modifier.clickable { authorTapAction() }
+                            Modifier.clickable(
+                                role = Role.Button,
+                                onClickLabel = openAuthorPillLabel
+                            ) { authorTapAction() }
                         } else {
                             Modifier
                         }
                     )
-                    .padding(horizontal = 16.dp, vertical = 6.dp)
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = when {
@@ -365,12 +386,26 @@ fun ActivePollScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
+            val timerRemainingMillis = when (currentPollState) {
+                is PollState.Active -> currentPollState.remainingMillis
+                is PollState.Voted -> currentPollState.remainingMillis
+                is PollState.Author -> currentPollState.remainingMillis
+                else -> 0L
+            }
+            val countdownCd = if (isPollExpired) {
+                stringResource(R.string.poll_countdown_expired_cd)
+            } else {
+                val mins = ((timerRemainingMillis / 1000L) / 60L).toInt()
+                val secs = ((timerRemainingMillis / 1000L) % 60L).toInt()
+                stringResource(R.string.poll_countdown_cd, mins, secs)
+            }
             Text(
                 text = timeDisplay,
                 color = if (isPollExpired) TextGray else LimeGreen,
                 fontSize = 80.sp,
                 fontWeight = FontWeight.Bold,
-                lineHeight = 80.sp
+                lineHeight = 80.sp,
+                modifier = Modifier.semantics { contentDescription = countdownCd }
             )
             Text(
                 text = when {
@@ -466,17 +501,21 @@ fun ActivePollScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             if (!caprice?.imageUrl.isNullOrBlank()) {
+                val enlargePhotoCd = stringResource(R.string.poll_enlarge_photo_cd)
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(260.dp)
                         .clip(RoundedCornerShape(16.dp))
                         .background(Color(0xFF1C1C1E))
-                        .clickable { isImageExpanded = true }
+                        .clickable(
+                            role = Role.Button,
+                            onClickLabel = enlargePhotoCd
+                        ) { isImageExpanded = true }
                 ) {
                     AsyncImage(
                         model = imageModel,
-                        contentDescription = questionText,
+                        contentDescription = enlargePhotoCd,
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
                     )
@@ -502,7 +541,7 @@ fun ActivePollScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Search,
-                            contentDescription = stringResource(R.string.poll_enlarge_photo_cd),
+                            contentDescription = null,
                             tint = Color.White,
                             modifier = Modifier.size(16.dp)
                         )
@@ -524,7 +563,9 @@ fun ActivePollScreen(
             if (caprice != null && (caprice.answer1.isNotBlank() || caprice.answer2.isNotBlank())) {
                 Spacer(modifier = Modifier.height(20.dp))
                 Column(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .selectableGroup(),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     val canVote = (currentPollState is PollState.Active ||
@@ -612,6 +653,7 @@ fun ActivePollScreen(
                                     .background(Color(0xFF1A1A1D))
                                     .border(1.dp, Color(0xFFFFD54F).copy(alpha = 0.5f), RoundedCornerShape(14.dp))
                                     .padding(14.dp)
+                                    .semantics { liveRegion = LiveRegionMode.Polite }
                             ) {
                                 Text(
                                     text = stringResource(R.string.poll_vote_rectify_title),
@@ -648,7 +690,9 @@ fun ActivePollScreen(
                     colors = CardDefaults.cardColors(containerColor = Color(0xFF2B181A)),
                     border = BorderStroke(1.dp, Color(0xFFFF6B6B).copy(alpha = 0.6f)),
                     shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics { liveRegion = LiveRegionMode.Assertive }
                 ) {
                     Row(
                         modifier = Modifier

@@ -30,6 +30,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import com.example.caprichometro.domain.model.CapricePrice
 import androidx.compose.ui.text.style.TextAlign
@@ -107,7 +113,8 @@ internal fun CapriceLocationPill(
         modifier = Modifier
             .background(PollOptionCardBg, RoundedCornerShape(50))
             .border(1.dp, PollOptionCardBorder, RoundedCornerShape(50))
-            .padding(horizontal = 12.dp, vertical = 5.dp),
+            .padding(horizontal = 12.dp, vertical = 5.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
@@ -152,6 +159,7 @@ internal fun PollOptionCard(
     Box(
         modifier = Modifier
             .fillMaxWidth()
+            .defaultMinSize(minHeight = 48.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(PollOptionCardBg)
             .border(
@@ -160,6 +168,10 @@ internal fun PollOptionCard(
                 shape = RoundedCornerShape(14.dp)
             )
             .clickable(enabled = clickable, onClick = onClick)
+            .semantics {
+                role = Role.RadioButton
+                selected = isSelectedByUser
+            }
     ) {
         // Barra animada de porcentaje en el fondo (anclada a la izquierda y con altura coincidente con la tarjeta)
         if (showPercentage && animatedPercentage > 0f) {
@@ -228,7 +240,8 @@ internal fun PollOptionCard(
                     text = "${percentage.toInt()}%",
                     color = if (isWinner || isSelectedByUser || percentage > 0f) PollLimeGreen else Color.White,
                     fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                 )
             }
         }

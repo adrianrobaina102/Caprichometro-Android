@@ -31,6 +31,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.example.caprichometro.infrastructure.ui.home.localizedCapriceType
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import com.example.caprichometro.domain.model.CapricePrice
 import androidx.compose.ui.text.style.TextAlign
@@ -141,25 +144,35 @@ fun ResultScreen(
                     fontSize = 18.sp,
                     modifier = Modifier
                         .weight(1f)
-                        .then(
-                            if (authorTapAction != null) {
-                                Modifier.clickable { authorTapAction() }
-                            } else Modifier
-                        ),
+                        .semantics { heading() },
                     textAlign = TextAlign.Center
                 )
-                UserAvatar(
-                    photoUrl = authorPhotoUrl.orEmpty(),
-                    username = avatarUsername,
-                    size = 32.dp,
-                    backgroundColor = LimeGreen,
-                    fontSize = 14.sp,
-                    modifier = if (authorTapAction != null) {
-                        Modifier.clickable { authorTapAction() }
-                    } else {
-                        Modifier
-                    }
-                )
+                val openResultAuthorLabel = resolvedUsername?.let {
+                    stringResource(R.string.feed_open_author_profile_action, it)
+                }
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .then(
+                            if (authorTapAction != null) {
+                                Modifier.clickable(
+                                    role = Role.Button,
+                                    onClickLabel = openResultAuthorLabel
+                                ) { authorTapAction() }
+                            } else Modifier
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    UserAvatar(
+                        photoUrl = authorPhotoUrl.orEmpty(),
+                        username = avatarUsername,
+                        size = 32.dp,
+                        backgroundColor = LimeGreen,
+                        fontSize = 14.sp,
+                        decorative = true
+                    )
+                }
             }
         }
     ) { paddingValues ->
@@ -188,16 +201,22 @@ fun ResultScreen(
 
             if (resolvedUsername != null) {
                 Spacer(modifier = Modifier.height(6.dp))
+                val openProfileAction = stringResource(R.string.feed_open_author_profile_action, resolvedUsername)
                 Box(
                     modifier = Modifier
+                        .defaultMinSize(minHeight = 48.dp)
                         .clip(RoundedCornerShape(50))
                         .background(Color(0xFF1A1A1A))
                         .then(
                             if (authorTapAction != null) {
-                                Modifier.clickable { authorTapAction() }
+                                Modifier.clickable(
+                                    role = Role.Button,
+                                    onClickLabel = openProfileAction
+                                ) { authorTapAction() }
                             } else Modifier
                         )
-                        .padding(horizontal = 12.dp, vertical = 5.dp)
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = "@$resolvedUsername",
@@ -290,6 +309,7 @@ fun ResultScreen(
             }
 
             if (hasImage) {
+                val enlargePhotoCd = stringResource(R.string.poll_enlarge_photo_cd)
                 Spacer(modifier = Modifier.height(16.dp))
                 Box(
                     modifier = Modifier
@@ -297,11 +317,14 @@ fun ResultScreen(
                         .height(320.dp)
                         .clip(RoundedCornerShape(16.dp))
                         .background(Color(0xFF1C1C1E))
-                        .clickable { isImageExpanded = true }
+                        .clickable(
+                            role = Role.Button,
+                            onClickLabel = enlargePhotoCd
+                        ) { isImageExpanded = true }
                 ) {
                     AsyncImage(
                         model = imageModel,
-                        contentDescription = caprice?.question.orEmpty(),
+                        contentDescription = enlargePhotoCd,
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
                     )
@@ -330,7 +353,7 @@ fun ResultScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Search,
-                            contentDescription = stringResource(R.string.poll_enlarge_photo_cd),
+                            contentDescription = null,
                             tint = Color.White,
                             modifier = Modifier.size(16.dp)
                         )

@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -14,6 +15,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.*
@@ -31,6 +33,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.example.caprichometro.infrastructure.ui.home.localizedCapriceType
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import com.example.caprichometro.domain.model.CapricePrice
 import androidx.compose.ui.text.style.TextAlign
@@ -71,6 +81,7 @@ fun ResultBar(
                 shape = RoundedCornerShape(14.dp)
             )
             .padding(horizontal = 14.dp, vertical = 12.dp)
+            .semantics(mergeDescendants = true) {}
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -137,14 +148,16 @@ internal fun FinalDecisionCard(
                     text = stringResource(if (isAuthor) R.string.result_decision_your_final else R.string.result_decision_author_final),
                     color = LimeGreen,
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.semantics { heading() }
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = "$label · $answerText",
                     color = Color.White,
                     fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                 )
                 if (isAuthor) {
                     Spacer(modifier = Modifier.height(12.dp))
@@ -178,7 +191,8 @@ internal fun FinalDecisionCard(
                     text = stringResource(R.string.result_decision_rectify_title),
                     color = Color(0xFFFFD54F),
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.semantics { heading() }
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
@@ -225,7 +239,8 @@ internal fun FinalDecisionCard(
                     text = stringResource(R.string.result_decision_pending_author_title),
                     color = Color(0xFFFFD54F),
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.semantics { heading() }
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
@@ -269,7 +284,9 @@ internal fun DecisionOptionButtons(
     onSelectDecision: (Int) -> Unit
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         listOf(1 to caprice.answer1, 2 to caprice.answer2).forEach { (option, answerText) ->
@@ -278,30 +295,55 @@ internal fun DecisionOptionButtons(
             OutlinedButton(
                 onClick = { onSelectDecision(option) },
                 enabled = !isSaving && !isCurrent,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .defaultMinSize(minHeight = 48.dp)
+                    .semantics {
+                        role = Role.RadioButton
+                        selected = isCurrent
+                    },
                 shape = RoundedCornerShape(12.dp),
                 border = BorderStroke(
                     width = 1.dp,
-                    color = if (isCurrent) LimeGreen.copy(alpha = 0.7f) else Color(0xFF4A4A50)
+                    color = if (isCurrent) LimeGreen.copy(alpha = 0.7f) else Color(0xFF65656E)
                 ),
                 colors = ButtonDefaults.outlinedButtonColors(
                     contentColor = Color.White,
-                    disabledContentColor = if (isCurrent) LimeGreen else Color.Gray
+                    disabledContentColor = if (isCurrent) LimeGreen else Color(0xFF9E9EA4)
                 )
             ) {
-                Text(
-                    text = if (isCurrent) "$label · $answerText ✓" else "$label · $answerText",
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    fontWeight = FontWeight.SemiBold
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "$label · $answerText",
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    if (isCurrent) {
+                        Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
             }
         }
     }
     if (isSaving) {
+        val loadingCd = stringResource(R.string.action_loading)
         Spacer(modifier = Modifier.height(10.dp))
         LinearProgressIndicator(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics {
+                    contentDescription = loadingCd
+                    liveRegion = LiveRegionMode.Polite
+                },
             color = LimeGreen
         )
     }
@@ -310,7 +352,8 @@ internal fun DecisionOptionButtons(
         Text(
             text = errorMessage,
             color = Color(0xFFFF6B6B),
-            fontSize = 12.sp
+            fontSize = 12.sp,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }
         )
     }
 }

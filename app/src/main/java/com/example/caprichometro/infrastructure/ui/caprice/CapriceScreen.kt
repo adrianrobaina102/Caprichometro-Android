@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -42,7 +44,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -376,7 +387,9 @@ fun CapriceScreen(
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics { heading() },
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center
                 )
             }
@@ -391,6 +404,7 @@ fun CapriceScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp)
+                            .semantics { liveRegion = LiveRegionMode.Assertive }
                     ) {
                         Row(
                             modifier = Modifier
@@ -443,13 +457,16 @@ fun CapriceScreen(
                     containerColor = LimeGreen,
                     contentColor = Color.Black,
                     disabledContainerColor = Color(0xFF2C2C2E),
-                    disabledContentColor = Color.Gray
+                    disabledContentColor = Color(0xFF9E9EA4)
                 )
             ) {
+                val loadingCd = stringResource(R.string.action_loading)
                 if (isSubmitting) {
                     CircularProgressIndicator(
-                        modifier = Modifier.size(24.dp),
-                        color = Color.Black,
+                        modifier = Modifier
+                            .size(24.dp)
+                            .semantics { contentDescription = loadingCd },
+                        color = Color.White,
                         strokeWidth = 2.5.dp
                     )
                 } else {
@@ -490,11 +507,14 @@ fun CapriceScreen(
                 text = stringResource(R.string.create_type_label),
                 color = Color.White,
                 fontWeight = FontWeight.Bold,
-                fontSize = 14.sp
+                fontSize = 14.sp,
+                modifier = Modifier.semantics { heading() }
             )
             Spacer(modifier = Modifier.height(8.dp))
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .selectableGroup(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Button(
@@ -511,7 +531,13 @@ fun CapriceScreen(
                         answer1 = nextA
                         answer2 = nextB
                     },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .defaultMinSize(minHeight = 48.dp)
+                        .semantics {
+                            role = Role.RadioButton
+                            selected = isCompraType
+                        },
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (isCompraType) LimeGreen else DarkSurface,
@@ -535,7 +561,13 @@ fun CapriceScreen(
                         answer1 = nextA
                         answer2 = nextB
                     },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .defaultMinSize(minHeight = 48.dp)
+                        .semantics {
+                            role = Role.RadioButton
+                            selected = !isCompraType
+                        },
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (!isCompraType) LimeGreen else DarkSurface,
@@ -548,12 +580,24 @@ fun CapriceScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            Text(
-                text = stringResource(R.string.create_question_label),
-                color = Color.White,
-                fontWeight = FontWeight.Bold,
-                fontSize = 14.sp
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.create_question_label),
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                    modifier = Modifier.semantics { heading() }
+                )
+                Text(
+                    text = stringResource(R.string.create_char_count, questionText.length, 200),
+                    color = if (questionText.length > 200) Color(0xFFFF6B6B) else TextGray,
+                    fontSize = 11.sp
+                )
+            }
             Spacer(modifier = Modifier.height(8.dp))
             OutlinedTextField(
                 value = questionText,
@@ -566,11 +610,12 @@ fun CapriceScreen(
                         color = TextGray
                     )
                 },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = LimeGreen,
-                    unfocusedBorderColor = Color.DarkGray,
+                    unfocusedBorderColor = Color(0xFF65656E),
                     focusedTextColor = Color.White,
                     unfocusedTextColor = Color.White
                 )
@@ -578,12 +623,24 @@ fun CapriceScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            Text(
-                text = stringResource(R.string.create_option_a_label),
-                color = Color.White,
-                fontWeight = FontWeight.Bold,
-                fontSize = 14.sp
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.create_option_a_label),
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                    modifier = Modifier.semantics { heading() }
+                )
+                Text(
+                    text = stringResource(R.string.create_char_count, answer1.length, 60),
+                    color = if (answer1.length > 60) Color(0xFFFF6B6B) else TextGray,
+                    fontSize = 11.sp
+                )
+            }
             Spacer(modifier = Modifier.height(8.dp))
             OutlinedTextField(
                 value = answer1,
@@ -596,11 +653,13 @@ fun CapriceScreen(
                         color = TextGray
                     )
                 },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = LimeGreen,
-                    unfocusedBorderColor = Color.DarkGray,
+                    unfocusedBorderColor = Color(0xFF65656E),
                     focusedTextColor = Color.White,
                     unfocusedTextColor = Color.White
                 )
@@ -608,12 +667,24 @@ fun CapriceScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            Text(
-                text = stringResource(R.string.create_option_b_label),
-                color = Color.White,
-                fontWeight = FontWeight.Bold,
-                fontSize = 14.sp
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.create_option_b_label),
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                    modifier = Modifier.semantics { heading() }
+                )
+                Text(
+                    text = stringResource(R.string.create_char_count, answer2.length, 60),
+                    color = if (answer2.length > 60) Color(0xFFFF6B6B) else TextGray,
+                    fontSize = 11.sp
+                )
+            }
             Spacer(modifier = Modifier.height(8.dp))
             OutlinedTextField(
                 value = answer2,
@@ -626,11 +697,13 @@ fun CapriceScreen(
                         color = TextGray
                     )
                 },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = LimeGreen,
-                    unfocusedBorderColor = Color.DarkGray,
+                    unfocusedBorderColor = Color(0xFF65656E),
                     focusedTextColor = Color.White,
                     unfocusedTextColor = Color.White
                 )
@@ -642,7 +715,8 @@ fun CapriceScreen(
                 text = stringResource(R.string.create_price_label),
                 color = Color.White,
                 fontWeight = FontWeight.Bold,
-                fontSize = 14.sp
+                fontSize = 14.sp,
+                modifier = Modifier.semantics { heading() }
             )
             Spacer(modifier = Modifier.height(8.dp))
             OutlinedTextField(
@@ -659,12 +733,15 @@ fun CapriceScreen(
                 },
                 singleLine = true,
                 isError = priceText.isNotBlank() && !isPriceValid,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Decimal,
+                    imeAction = ImeAction.Done
+                ),
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = LimeGreen,
-                    unfocusedBorderColor = Color.DarkGray,
+                    unfocusedBorderColor = Color(0xFF65656E),
                     errorBorderColor = Color(0xFFFF5252),
                     focusedTextColor = Color.White,
                     unfocusedTextColor = Color.White,
@@ -676,7 +753,8 @@ fun CapriceScreen(
                 Text(
                     text = stringResource(R.string.create_price_invalid_error),
                     color = Color(0xFFFF5252),
-                    fontSize = 12.sp
+                    fontSize = 12.sp,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }
                 )
             }
 
@@ -686,7 +764,8 @@ fun CapriceScreen(
                 text = stringResource(R.string.create_photo_optional_label),
                 color = Color.White,
                 fontWeight = FontWeight.Bold,
-                fontSize = 14.sp
+                fontSize = 14.sp,
+                modifier = Modifier.semantics { heading() }
             )
             Spacer(modifier = Modifier.height(8.dp))
 
@@ -700,7 +779,7 @@ fun CapriceScreen(
                 ) {
                     AsyncImage(
                         model = selectedImageUri,
-                        contentDescription = "Foto seleccionada",
+                        contentDescription = stringResource(R.string.create_photo_selected_cd),
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
                     )
@@ -708,8 +787,9 @@ fun CapriceScreen(
                     Row(
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
-                            .padding(8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            .padding(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Button(
                             onClick = { showPhotoSourceSheet = true },
@@ -718,41 +798,50 @@ fun CapriceScreen(
                                 contentColor = LimeGreen
                             ),
                             shape = RoundedCornerShape(8.dp),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                            modifier = Modifier.height(32.dp)
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                            modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                         ) {
                             Text(stringResource(R.string.action_change), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
 
                         IconButton(
                             onClick = { selectedImageUri = null },
-                            modifier = Modifier
-                                .size(32.dp)
-                                .background(Color.Black.copy(alpha = 0.75f), CircleShape)
+                            modifier = Modifier.size(48.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = "Quitar foto",
-                                tint = Color.White,
-                                modifier = Modifier.size(18.dp)
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .background(Color.Black.copy(alpha = 0.75f), CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = stringResource(R.string.create_photo_remove),
+                                    tint = Color.White,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
                         }
                     }
                 }
             } else {
+                val addPhotoCd = stringResource(R.string.create_add_photo_desc)
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(110.dp)
                         .background(DarkSurface, RoundedCornerShape(12.dp))
-                        .border(1.dp, Color.DarkGray, RoundedCornerShape(12.dp))
-                        .clickable { showPhotoSourceSheet = true },
+                        .border(1.dp, Color(0xFF65656E), RoundedCornerShape(12.dp))
+                        .clickable(
+                            role = Role.Button,
+                            onClickLabel = addPhotoCd
+                        ) { showPhotoSourceSheet = true },
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(
                             imageVector = AppIcons.PhotoCamera,
-                            contentDescription = stringResource(R.string.create_add_photo_desc),
+                            contentDescription = null,
                             tint = LimeGreen,
                             modifier = Modifier.size(28.dp)
                         )
@@ -772,7 +861,8 @@ fun CapriceScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(DarkSurface, RoundedCornerShape(12.dp))
-                    .padding(14.dp),
+                    .padding(14.dp)
+                    .semantics(mergeDescendants = true) {},
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(AppIcons.Schedule, contentDescription = null, tint = LimeGreen)
@@ -801,12 +891,16 @@ fun CapriceScreen(
                 if (friends.isEmpty()) R.string.create_audience_sub_empty else R.string.create_audience_sub_pick
             )
 
+            val chooseFriendsCd = stringResource(R.string.create_choose_friends_desc)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
                     .background(DarkSurface)
-                    .clickable { showAudienceSheet = true }
+                    .clickable(
+                        role = Role.Button,
+                        onClickLabel = chooseFriendsCd
+                    ) { showAudienceSheet = true }
                     .padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -818,7 +912,7 @@ fun CapriceScreen(
                 }
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = stringResource(R.string.create_choose_friends_desc),
+                    contentDescription = null,
                     tint = TextGray
                 )
             }
@@ -832,8 +926,17 @@ fun CapriceScreen(
                     .background(DarkSurface)
                     .padding(14.dp)
             ) {
+                val generalToggleEnabled = !isSubmitting && !capriceState.isPreparingNearbyLocation
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .toggleable(
+                            value = capriceState.isNearbyDiscoveryEnabled,
+                            enabled = generalToggleEnabled,
+                            role = Role.Switch,
+                            onValueChange = toggleNearbyDiscovery
+                        ),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(Icons.Default.LocationOn, contentDescription = null, tint = LimeGreen)
@@ -859,8 +962,8 @@ fun CapriceScreen(
                     }
                     Switch(
                         checked = capriceState.isNearbyDiscoveryEnabled,
-                        onCheckedChange = toggleNearbyDiscovery,
-                        enabled = !isSubmitting && !capriceState.isPreparingNearbyLocation,
+                        onCheckedChange = null,
+                        enabled = generalToggleEnabled,
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = Color.Black,
                             checkedTrackColor = LimeGreen,
@@ -880,7 +983,10 @@ fun CapriceScreen(
 
                 if (capriceState.isPreparingNearbyLocation) {
                     Spacer(modifier = Modifier.height(10.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                    ) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(14.dp),
                             color = LimeGreen,
@@ -900,7 +1006,8 @@ fun CapriceScreen(
                         text = stringResource(R.string.create_general_zone_ready),
                         color = LimeGreen,
                         fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                     )
                 }
 
@@ -909,7 +1016,8 @@ fun CapriceScreen(
                     Text(
                         text = localizedUiMessage(errorMsg),
                         color = Color(0xFFFF6B6B),
-                        fontSize = 12.sp
+                        fontSize = 12.sp,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

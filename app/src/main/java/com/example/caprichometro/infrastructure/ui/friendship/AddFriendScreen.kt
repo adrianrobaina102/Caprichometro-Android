@@ -22,6 +22,7 @@ import com.example.caprichometro.infrastructure.ui.components.AppIcons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
@@ -41,6 +42,12 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -134,7 +141,7 @@ fun AddFriendScreen(
                 onClick = onBack,
                 modifier = Modifier
                     .align(Alignment.CenterStart)
-                    .size(32.dp)
+                    .size(48.dp)
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
@@ -150,7 +157,9 @@ fun AddFriendScreen(
                 fontSize = 17.sp,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.align(Alignment.Center)
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .semantics { heading() }
             )
         }
 
@@ -162,7 +171,8 @@ fun AddFriendScreen(
             color = Color.White,
             fontSize = 30.sp,
             fontWeight = FontWeight.Bold,
-            letterSpacing = (-0.5).sp
+            letterSpacing = (-0.5).sp,
+            modifier = Modifier.semantics { heading() }
         )
 
         Spacer(modifier = Modifier.height(6.dp))
@@ -175,11 +185,12 @@ fun AddFriendScreen(
 
         Spacer(modifier = Modifier.height(22.dp))
 
+        val loadingCd = stringResource(R.string.action_loading)
         // Buscador redondeado estilo mockup
         OutlinedTextField(
             value = state.searchQuery,
             onValueChange = { viewModel.updateSearchQuery(it) },
-            placeholder = {
+            label = {
                 Text(
                     text = stringResource(R.string.friends_search_placeholder),
                     color = SubtleGray,
@@ -189,7 +200,7 @@ fun AddFriendScreen(
             leadingIcon = {
                 Icon(
                     imageVector = Icons.Default.Search,
-                    contentDescription = stringResource(R.string.friends_search_action),
+                    contentDescription = null,
                     tint = SubtleGray
                 )
             },
@@ -197,7 +208,9 @@ fun AddFriendScreen(
                 if (state.isLoading) {
                     CircularProgressIndicator(
                         color = LimeGreen,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier
+                            .size(20.dp)
+                            .semantics { contentDescription = loadingCd },
                         strokeWidth = 2.dp
                     )
                 } else if (state.searchQuery.isNotBlank()) {
@@ -234,6 +247,8 @@ fun AddFriendScreen(
                 unfocusedIndicatorColor = Color.Transparent,
                 focusedTextColor = Color.White,
                 unfocusedTextColor = Color.White,
+                focusedLabelColor = LimeGreen,
+                unfocusedLabelColor = SubtleGray,
                 cursorColor = LimeGreen
             ),
             modifier = Modifier
@@ -260,7 +275,8 @@ fun AddFriendScreen(
                     .fillMaxWidth()
                     .background(Color(0xFF2B181A), RoundedCornerShape(12.dp))
                     .border(1.dp, Color(0xFFFF6B6B).copy(alpha = 0.6f), RoundedCornerShape(12.dp))
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                    .padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)
+                    .semantics { liveRegion = LiveRegionMode.Assertive },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -272,7 +288,7 @@ fun AddFriendScreen(
                 )
                 IconButton(
                     onClick = { viewModel.clearError() },
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
@@ -291,12 +307,14 @@ fun AddFriendScreen(
                     .fillMaxWidth()
                     .background(DarkSurface, RoundedCornerShape(14.dp))
                     .border(1.dp, Color(0xFF2C2C2E), RoundedCornerShape(14.dp))
+                    .semantics { liveRegion = LiveRegionMode.Polite }
             ) {
                 state.usernameSuggestions.forEachIndexed { index, suggestion ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable {
+                            .defaultMinSize(minHeight = 48.dp)
+                            .clickable(role = Role.Button) {
                                 focusManager.clearFocus()
                                 viewModel.selectSuggestedUsername(suggestion)
                             }
@@ -339,7 +357,8 @@ fun AddFriendScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(DarkSurface, RoundedCornerShape(16.dp))
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                    .padding(horizontal = 14.dp, vertical = 12.dp)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -348,8 +367,9 @@ fun AddFriendScreen(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier
                         .weight(1f)
+                        .defaultMinSize(minHeight = 48.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .clickable {
+                        .clickable(role = Role.Button) {
                             when {
                                 isSelf -> onOpenOwnProfile()
                                 isAlreadyFriend -> onViewProfile(user.uid)
@@ -377,7 +397,8 @@ fun AddFriendScreen(
                         username = user.username,
                         size = 44.dp,
                         backgroundColor = friendAvatarColorFor(user.username),
-                        fontSize = 16.sp
+                        fontSize = 16.sp,
+                        decorative = true
                     )
 
                     Column {
@@ -445,13 +466,15 @@ fun AddFriendScreen(
                                 containerColor = LimeGreen,
                                 contentColor = Color.Black
                             ),
-                            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
-                            modifier = Modifier.height(36.dp)
+                            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
+                            modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                         ) {
                             if (state.isSendingRequest) {
                                 CircularProgressIndicator(
                                     color = Color.Black,
-                                    modifier = Modifier.size(16.dp),
+                                    modifier = Modifier
+                                        .size(16.dp)
+                                        .semantics { contentDescription = loadingCd },
                                     strokeWidth = 2.dp
                                 )
                             } else {
@@ -470,6 +493,7 @@ fun AddFriendScreen(
         Spacer(modifier = Modifier.height(28.dp))
 
         // SECCIÓN: SOLICITUDES
+        val requestsCountCd = stringResource(R.string.friends_requests_count_cd, state.incomingRequests.size)
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -480,12 +504,14 @@ fun AddFriendScreen(
                 color = SubtleGray,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
-                letterSpacing = 0.8.sp
+                letterSpacing = 0.8.sp,
+                modifier = Modifier.semantics { heading() }
             )
 
             Surface(
                 color = Color(0xFF1F2215),
-                shape = RoundedCornerShape(50)
+                shape = RoundedCornerShape(50),
+                modifier = Modifier.semantics { contentDescription = requestsCountCd }
             ) {
                 Text(
                     text = "${state.incomingRequests.size}",
@@ -532,8 +558,9 @@ fun AddFriendScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier
                             .weight(1f)
+                            .defaultMinSize(minHeight = 48.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .clickable {
+                            .clickable(role = Role.Button) {
                                 Toast.makeText(
                                     context,
                                     tapAcceptToast,
@@ -547,7 +574,8 @@ fun AddFriendScreen(
                             username = request.sender.username,
                             size = 44.dp,
                             backgroundColor = Color(0xFFA8B8F0),
-                            fontSize = 16.sp
+                            fontSize = 16.sp,
+                            decorative = true
                         )
 
                         Column {
@@ -566,9 +594,11 @@ fun AddFriendScreen(
                     }
 
                     val isResponding = request.friendshipId in state.respondingRequestIds
+                    val acceptUserCd = stringResource(R.string.friends_accept_user_cd, request.sender.username)
+                    val declineUserCd = stringResource(R.string.friends_decline_user_cd, request.sender.username)
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Button(
                             onClick = { viewModel.acceptRequest(request.friendshipId) },
@@ -578,8 +608,10 @@ fun AddFriendScreen(
                                 containerColor = LimeGreen,
                                 contentColor = Color.Black
                             ),
-                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-                            modifier = Modifier.height(38.dp)
+                            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
+                            modifier = Modifier
+                                .defaultMinSize(minHeight = 48.dp)
+                                .semantics { contentDescription = acceptUserCd }
                         ) {
                             Text(
                                 text = stringResource(R.string.friends_accept_button),
@@ -591,11 +623,11 @@ fun AddFriendScreen(
                         IconButton(
                             onClick = { viewModel.declineRequest(request.friendshipId) },
                             enabled = !isResponding,
-                            modifier = Modifier.size(32.dp)
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Close,
-                                contentDescription = stringResource(R.string.friends_decline_cd),
+                                contentDescription = declineUserCd,
                                 tint = SubtleGray,
                                 modifier = Modifier.size(18.dp)
                             )
@@ -617,7 +649,8 @@ fun AddFriendScreen(
                     color = SubtleGray,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.8.sp
+                    letterSpacing = 0.8.sp,
+                    modifier = Modifier.semantics { heading() }
                 )
 
                 Spacer(modifier = Modifier.height(14.dp))
@@ -641,6 +674,8 @@ fun AddFriendScreen(
                 var menuExpanded by remember(friend.uid) { mutableStateOf(false) }
                 val avatarColor = PastelAvatarColors[(index + 1) % PastelAvatarColors.size]
 
+                val viewFriendLabel = stringResource(R.string.friends_menu_view_profile)
+                val friendOptionsCd = stringResource(R.string.friends_options_user_cd, friend.username)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -648,7 +683,10 @@ fun AddFriendScreen(
                         .clip(RoundedCornerShape(16.dp))
                         .background(Color(0xFF1A1A1D))
                         .border(1.dp, Color(0xFF28282B), RoundedCornerShape(16.dp))
-                        .clickable { onViewProfile(friend.uid) }
+                        .clickable(
+                            role = Role.Button,
+                            onClickLabel = viewFriendLabel
+                        ) { onViewProfile(friend.uid) }
                         .padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
@@ -663,7 +701,8 @@ fun AddFriendScreen(
                             username = friend.username,
                             size = 44.dp,
                             backgroundColor = avatarColor,
-                            fontSize = 16.sp
+                            fontSize = 16.sp,
+                            decorative = true
                         )
 
                         Column {
@@ -688,13 +727,13 @@ fun AddFriendScreen(
                     Box {
                         IconButton(
                             onClick = { menuExpanded = true },
-                            modifier = Modifier.size(32.dp)
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Check,
-                                contentDescription = stringResource(R.string.friends_options_cd),
+                                imageVector = Icons.Default.MoreVert,
+                                contentDescription = friendOptionsCd,
                                 tint = SubtleGray,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
 

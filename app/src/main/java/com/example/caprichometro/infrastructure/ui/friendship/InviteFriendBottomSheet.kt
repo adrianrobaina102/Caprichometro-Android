@@ -35,6 +35,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -70,7 +72,7 @@ internal fun InviteFriendBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         containerColor = Color(0xFF141416),
-        dragHandle = { BottomSheetDefaults.DragHandle(color = Color(0xFF3A3A3C)) }
+        dragHandle = { BottomSheetDefaults.DragHandle(color = Color(0xFF787880)) }
     ) {
         Column(
             modifier = Modifier
@@ -104,16 +106,27 @@ internal fun InviteFriendBottomSheet(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                UserAvatar(
-                    photoUrl = photoUrl,
-                    username = cleanUsername.ifEmpty { "C" },
-                    size = 44.dp,
-                    backgroundColor = friendAvatarColorFor(cleanUsername.ifEmpty { "capricho" }),
-                    fontSize = 16.sp,
+                val openProfileAction = stringResource(R.string.home_own_avatar_profile_cd)
+                val copyLinkAction = stringResource(R.string.feed_copy_link_action)
+                Box(
                     modifier = Modifier
+                        .size(48.dp)
                         .clip(CircleShape)
-                        .clickable { onOpenOwnProfile() }
-                )
+                        .clickable(
+                            role = Role.Button,
+                            onClickLabel = openProfileAction
+                        ) { onOpenOwnProfile() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    UserAvatar(
+                        photoUrl = photoUrl,
+                        username = cleanUsername.ifEmpty { "C" },
+                        size = 44.dp,
+                        backgroundColor = friendAvatarColorFor(cleanUsername.ifEmpty { "capricho" }),
+                        fontSize = 16.sp,
+                        decorative = cleanUsername.isNotEmpty()
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(10.dp))
 
@@ -139,10 +152,14 @@ internal fun InviteFriendBottomSheet(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .defaultMinSize(minHeight = 48.dp)
                         .clip(RoundedCornerShape(12.dp))
                         .background(Color(0xFF11120E))
-                        .clickable { onCopyDirectLink() }
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                        .clickable(
+                            role = Role.Button,
+                            onClickLabel = copyLinkAction
+                        ) { onCopyDirectLink() }
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -158,7 +175,7 @@ internal fun InviteFriendBottomSheet(
                     Spacer(modifier = Modifier.width(8.dp))
                     Icon(
                         imageVector = AppIcons.ContentCopy,
-                        contentDescription = stringResource(R.string.friends_invite_copy_cd),
+                        contentDescription = null,
                         tint = FriendSubtleGray,
                         modifier = Modifier.size(16.dp)
                     )
