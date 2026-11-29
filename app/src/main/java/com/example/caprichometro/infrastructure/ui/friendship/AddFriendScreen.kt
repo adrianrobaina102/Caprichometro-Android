@@ -33,6 +33,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
@@ -102,12 +107,6 @@ fun AddFriendScreen(
     }
 
     val translatedError = state.errorMessage?.let { localizedUiMessage(it) }
-    LaunchedEffect(translatedError) {
-        translatedError?.let {
-            Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
-            viewModel.clearError()
-        }
-    }
 
     val requestSentToast = stringResource(R.string.friends_request_sent_toast)
     LaunchedEffect(state.requestSentSuccess) {
@@ -237,8 +236,53 @@ fun AddFriendScreen(
                 unfocusedTextColor = Color.White,
                 cursorColor = LimeGreen
             ),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .onPreviewKeyEvent { keyEvent ->
+                    if (keyEvent.type == KeyEventType.KeyUp &&
+                        (keyEvent.key == Key.Enter || keyEvent.key == Key.NumPadEnter)
+                    ) {
+                        if (state.searchQuery.isNotBlank() && !state.isLoading) {
+                            focusManager.clearFocus()
+                            viewModel.searchUser()
+                        }
+                        true
+                    } else {
+                        false
+                    }
+                }
         )
+
+        translatedError?.let { errorText ->
+            Spacer(modifier = Modifier.height(10.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color(0xFF2B181A), RoundedCornerShape(12.dp))
+                    .border(1.dp, Color(0xFFFF6B6B).copy(alpha = 0.6f), RoundedCornerShape(12.dp))
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = errorText,
+                    color = Color(0xFFFFB4B4),
+                    fontSize = 13.sp,
+                    modifier = Modifier.weight(1f)
+                )
+                IconButton(
+                    onClick = { viewModel.clearError() },
+                    modifier = Modifier.size(24.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = stringResource(R.string.action_close),
+                        tint = Color(0xFFFFB4B4),
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+        }
 
         if (state.usernameSuggestions.isNotEmpty() && state.userFound == null) {
             Spacer(modifier = Modifier.height(8.dp))
