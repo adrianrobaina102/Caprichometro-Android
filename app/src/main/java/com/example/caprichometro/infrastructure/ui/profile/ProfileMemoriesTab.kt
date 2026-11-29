@@ -24,6 +24,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -132,7 +138,11 @@ internal fun ProfileMemoriesTab(
             contentAlignment = Alignment.Center
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(text = "💭", fontSize = 36.sp)
+                Text(
+                    text = "💭",
+                    fontSize = 36.sp,
+                    modifier = Modifier.clearAndSetSemantics {}
+                )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = stringResource(if (isOwnProfile) R.string.profile_memories_empty_own else R.string.profile_memories_empty_other),
@@ -163,8 +173,14 @@ internal fun ProfileMemoriesTab(
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     if (isLoadingMoreCaprices) {
+                        val loadingCd = stringResource(R.string.action_loading)
                         CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
+                            modifier = Modifier
+                                .size(16.dp)
+                                .semantics {
+                                    contentDescription = loadingCd
+                                    liveRegion = LiveRegionMode.Polite
+                                },
                             color = Color.White,
                             strokeWidth = 2.dp
                         )
@@ -197,12 +213,16 @@ internal fun ProfileMemoriesTab(
                             }
                         }
                     }
+                    val openMemoryLabel = stringResource(R.string.profile_open_memory_action, item.title)
                     MemoryCard(
                         item = item,
                         modifier = Modifier
                             .weight(1f)
                             .aspectRatio(0.78f)
-                            .clickable {
+                            .clickable(
+                                role = Role.Button,
+                                onClickLabel = openMemoryLabel
+                            ) {
                                 if (correspondingCaprice != null) {
                                     onSelectCaprice(correspondingCaprice)
                                 }
@@ -230,8 +250,14 @@ internal fun ProfileMemoriesTab(
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     if (isLoadingMoreCaprices) {
+                        val loadingCd = stringResource(R.string.action_loading)
                         CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
+                            modifier = Modifier
+                                .size(16.dp)
+                                .semantics {
+                                    contentDescription = loadingCd
+                                    liveRegion = LiveRegionMode.Polite
+                                },
                             color = Color.White,
                             strokeWidth = 2.dp
                         )
@@ -249,7 +275,7 @@ internal fun ProfileMemoriesTab(
         Spacer(modifier = Modifier.height(14.dp))
         Text(
             text = stringResource(if (isOwnProfile) R.string.profile_memories_footer else R.string.profile_memories_footer_other),
-            color = Color(0xFF3A3A3C),
+            color = SubtleGray,
             fontSize = 13.sp,
             fontWeight = FontWeight.Medium,
             textAlign = TextAlign.Center,
@@ -270,7 +296,7 @@ internal fun MemoryCard(item: MemoryItem, modifier: Modifier = Modifier) {
         if (item.imageUrl.isNotBlank()) {
             AsyncImage(
                 model = imageModel,
-                contentDescription = item.title,
+                contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop
             )
@@ -284,6 +310,13 @@ internal fun MemoryCard(item: MemoryItem, modifier: Modifier = Modifier) {
                         )
                     )
             )
+        } else {
+            // Scrim oscuro para garantizar contraste AA >= 4.5:1 sobre gradientes claros
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.48f))
+            )
         }
 
         Column(
@@ -294,12 +327,16 @@ internal fun MemoryCard(item: MemoryItem, modifier: Modifier = Modifier) {
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             if (item.imageUrl.isBlank()) {
-                Text(text = item.emoji, fontSize = 34.sp)
+                Text(
+                    text = item.emoji,
+                    fontSize = 34.sp,
+                    modifier = Modifier.clearAndSetSemantics {}
+                )
                 Spacer(modifier = Modifier.height(6.dp))
             }
             Text(
                 text = item.title,
-                color = Color.White.copy(alpha = 0.95f),
+                color = Color.White,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 2,
@@ -310,7 +347,7 @@ internal fun MemoryCard(item: MemoryItem, modifier: Modifier = Modifier) {
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = item.subtitle,
-                    color = Color.White.copy(alpha = 0.70f),
+                    color = Color.White.copy(alpha = 0.90f),
                     fontSize = 9.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -338,18 +375,23 @@ internal fun MemoryCard(item: MemoryItem, modifier: Modifier = Modifier) {
         }
 
         if (item.isActive) {
+            val activeCd = stringResource(R.string.profile_memory_active_cd)
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .padding(8.dp)
                     .size(26.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFF2E3D18)),
+                    .background(Color(0xFF2E3D18))
+                    .clearAndSetSemantics { contentDescription = activeCd },
                 contentAlignment = Alignment.Center
             ) {
                 Text(text = "\u23F1\uFE0F", fontSize = 12.sp)
             }
         } else if (item.accepted != null) {
+            val verdictCd = stringResource(
+                if (item.accepted) R.string.profile_memory_accepted_cd else R.string.profile_memory_rejected_cd
+            )
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
@@ -361,8 +403,8 @@ internal fun MemoryCard(item: MemoryItem, modifier: Modifier = Modifier) {
             ) {
                 Icon(
                     imageVector = if (item.accepted) Icons.Default.Check else Icons.Default.Close,
-                    contentDescription = null,
-                    tint = if (item.accepted) Color(0xFF1A2E05) else Color.White,
+                    contentDescription = verdictCd,
+                    tint = if (item.accepted) Color(0xFF1A2E05) else Color.Black,
                     modifier = Modifier.size(16.dp)
                 )
             }

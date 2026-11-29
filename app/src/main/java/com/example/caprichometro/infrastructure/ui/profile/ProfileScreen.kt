@@ -19,6 +19,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -53,8 +55,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -81,7 +86,7 @@ internal val SheetBackground = Color(0xFF161616)
 internal val CardSurface = Color(0xFF1C1C1E)
 internal val LimeGreen = Color(0xFFB8E636)
 internal val BadgeGreen = Color(0xFF9EE03A)
-internal val BadgeRed = Color(0xFFE5484D)
+internal val BadgeRed = Color(0xFFFF6B6B)
 internal val SubtleGray = Color(0xFF8E8E93)
 internal val DividerDark = Color(0xFF232325)
 
@@ -344,7 +349,7 @@ fun ProfileScreen(
         ModalBottomSheet(
             onDismissRequest = { showAvatarOptionsSheet = false },
             containerColor = SheetBackground,
-            dragHandle = { BottomSheetDefaults.DragHandle(color = Color(0xFF48484A)) }
+            dragHandle = { BottomSheetDefaults.DragHandle(color = Color(0xFF787880)) }
         ) {
             Column(
                 modifier = Modifier
@@ -357,7 +362,8 @@ fun ProfileScreen(
                     text = stringResource(R.string.profile_settings_edit_profile),
                     color = Color.White,
                     fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.semantics { heading() }
                 )
                 Spacer(modifier = Modifier.height(4.dp))
 
@@ -459,21 +465,29 @@ fun ProfileScreen(
                     showEditBioDialog = false
                 }
             },
-            title = { Text(stringResource(R.string.profile_settings_edit_profile), color = Color.White, fontWeight = FontWeight.Bold) },
+            title = {
+                Text(
+                    text = stringResource(R.string.profile_settings_edit_profile),
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.semantics { heading() }
+                )
+            },
             text = {
+                val loadingCd = stringResource(R.string.action_loading)
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = tempBio,
                         onValueChange = { tempBio = it },
                         enabled = !state.isSavingBio,
                         label = { Text(stringResource(R.string.profile_bio_label), color = SubtleGray) },
-                        placeholder = { Text(stringResource(R.string.profile_bio_placeholder), color = SubtleGray.copy(alpha = 0.5f)) },
+                        placeholder = { Text(stringResource(R.string.profile_bio_placeholder), color = SubtleGray) },
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedTextColor = Color.White,
                             unfocusedTextColor = Color.White,
                             disabledTextColor = SubtleGray,
                             focusedBorderColor = LimeGreen,
-                            unfocusedBorderColor = DividerDark,
+                            unfocusedBorderColor = Color(0xFF65656E),
                             disabledBorderColor = DividerDark
                         ),
                         modifier = Modifier.fillMaxWidth()
@@ -482,12 +496,14 @@ fun ProfileScreen(
                         Text(
                             text = localizedUiMessage(bioError),
                             color = BadgeRed,
-                            fontSize = 12.sp
+                            fontSize = 12.sp,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }
                         )
                     }
                 }
             },
             confirmButton = {
+                val loadingCd = stringResource(R.string.action_loading)
                 TextButton(
                     enabled = !state.isSavingBio,
                     onClick = {
@@ -500,7 +516,9 @@ fun ProfileScreen(
                         CircularProgressIndicator(
                             color = LimeGreen,
                             strokeWidth = 2.dp,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier
+                                .size(16.dp)
+                                .semantics { contentDescription = loadingCd }
                         )
                     } else {
                         Text(stringResource(R.string.action_save), color = LimeGreen, fontWeight = FontWeight.Bold)
@@ -632,13 +650,17 @@ fun ProfileScreen(
     }
 
     if (state.isLoading && state.profile == null) {
+        val loadingCd = stringResource(R.string.action_loading)
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(DarkBackground),
             contentAlignment = Alignment.Center
         ) {
-            CircularProgressIndicator(color = LimeGreen)
+            CircularProgressIndicator(
+                color = LimeGreen,
+                modifier = Modifier.semantics { contentDescription = loadingCd }
+            )
         }
         return
     }
@@ -685,7 +707,7 @@ fun ProfileScreen(
                     onClick = onBack,
                     modifier = Modifier
                         .align(Alignment.CenterStart)
-                        .size(36.dp)
+                        .size(48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -700,14 +722,19 @@ fun ProfileScreen(
                     color = Color.White,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.align(Alignment.Center)
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(horizontal = 52.dp)
+                        .semantics { heading() }
                 )
 
                 IconButton(
                     onClick = { showFriendOptionsSheet = true },
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
-                        .size(36.dp)
+                        .size(48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.MoreVert,
@@ -722,7 +749,7 @@ fun ProfileScreen(
                         onClick = { selectedTab = 0 },
                         modifier = Modifier
                             .align(Alignment.CenterStart)
-                            .size(36.dp)
+                            .size(48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -736,7 +763,7 @@ fun ProfileScreen(
                         onClick = { showSettingsSheet = true },
                         modifier = Modifier
                             .align(Alignment.CenterEnd)
-                            .size(36.dp)
+                            .size(48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.MoreVert,
@@ -750,7 +777,7 @@ fun ProfileScreen(
                         onClick = { showSettingsSheet = true },
                         modifier = Modifier
                             .align(Alignment.CenterEnd)
-                            .size(36.dp)
+                            .size(48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Settings,
@@ -764,6 +791,8 @@ fun ProfileScreen(
         }
 
         // Avatar circular + botón verde lima '+'
+        val avatarEditAction = stringResource(R.string.profile_avatar_edit_cd)
+        val avatarFullscreenAction = stringResource(R.string.profile_photo_fullscreen_cd, rawUsername)
         Box(
             modifier = Modifier
                 .size(104.dp)
@@ -775,7 +804,12 @@ fun ProfileScreen(
                 size = 104.dp,
                 backgroundColor = avatarColorFor(rawUsername),
                 fontSize = 38.sp,
-                modifier = Modifier.clickable(enabled = !state.isOwnProfile || !state.isSavingPhoto) {
+                decorative = true,
+                modifier = Modifier.clickable(
+                    enabled = !state.isOwnProfile || !state.isSavingPhoto,
+                    role = Role.Button,
+                    onClickLabel = if (state.isOwnProfile) avatarEditAction else avatarFullscreenAction
+                ) {
                     if (state.isOwnProfile) {
                         showAvatarOptionsSheet = true
                     } else if (!state.profile?.photoUrl.isNullOrBlank()) {
@@ -791,6 +825,7 @@ fun ProfileScreen(
             )
 
             if (state.isSavingPhoto) {
+                val loadingCd = stringResource(R.string.action_loading)
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -801,32 +836,44 @@ fun ProfileScreen(
                     CircularProgressIndicator(
                         color = LimeGreen,
                         strokeWidth = 2.5.dp,
-                        modifier = Modifier.size(28.dp)
+                        modifier = Modifier
+                            .size(28.dp)
+                            .semantics { contentDescription = loadingCd }
                     )
                 }
             }
 
             if (state.isOwnProfile) {
-                // Botón '+' en esquina inferior derecha del avatar
+                // Botón '+' en esquina inferior derecha del avatar con área táctil 48 dp
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .offset(x = (-2).dp, y = (-2).dp)
-                        .size(28.dp)
+                        .offset(x = 8.dp, y = 8.dp)
+                        .size(48.dp)
                         .clip(CircleShape)
-                        .background(LimeGreen)
-                        .border(2.5.dp, DarkBackground, CircleShape)
-                        .clickable {
+                        .clickable(
+                            role = Role.Button,
+                            onClickLabel = avatarEditAction
+                        ) {
                             showAvatarOptionsSheet = true
                         },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = "Editar perfil",
-                        tint = Color.Black,
-                        modifier = Modifier.size(18.dp)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .background(LimeGreen)
+                            .border(2.5.dp, DarkBackground, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = avatarEditAction,
+                            tint = Color.Black,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
             }
         }
@@ -840,7 +887,9 @@ fun ProfileScreen(
             fontSize = 22.sp,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
-            modifier = Modifier.align(Alignment.CenterHorizontally)
+            modifier = Modifier
+                .align(Alignment.CenterHorizontally)
+                .semantics { heading() }
         )
 
         Spacer(modifier = Modifier.height(6.dp))
@@ -880,17 +929,21 @@ fun ProfileScreen(
         val memoriesTabCd = stringResource(R.string.profile_tab_memories_cd)
         val statsTabCd = stringResource(R.string.profile_tab_stats_cd)
         Row(
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .selectableGroup()
         ) {
             // Pestaña 0: Cuadrícula
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .semantics {
-                        contentDescription = memoriesTabCd
-                        role = Role.Tab
-                    }
-                    .clickable { selectedTab = 0 }
+                    .defaultMinSize(minHeight = 48.dp)
+                    .semantics { contentDescription = memoriesTabCd }
+                    .selectable(
+                        selected = selectedTab == 0,
+                        role = Role.Tab,
+                        onClick = { selectedTab = 0 }
+                    )
                     .padding(top = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -908,11 +961,13 @@ fun ProfileScreen(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .semantics {
-                        contentDescription = statsTabCd
-                        role = Role.Tab
-                    }
-                    .clickable { selectedTab = 1 }
+                    .defaultMinSize(minHeight = 48.dp)
+                    .semantics { contentDescription = statsTabCd }
+                    .selectable(
+                        selected = selectedTab == 1,
+                        role = Role.Tab,
+                        onClick = { selectedTab = 1 }
+                    )
                     .padding(top = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -972,7 +1027,7 @@ fun ProfileScreen(
     if (isProfilePhotoExpanded && !state.profile?.photoUrl.isNullOrBlank()) {
         FullScreenImageViewer(
             imageUrl = state.profile!!.photoUrl,
-            contentDescription = "Foto de perfil de @$rawUsername",
+            contentDescription = stringResource(R.string.profile_photo_fullscreen_cd, rawUsername),
             onDismiss = { isProfilePhotoExpanded = false }
         )
     }
@@ -993,11 +1048,16 @@ fun ProfileScreen(
                     .background(DarkBackground.copy(alpha = 0.88f)),
                 contentAlignment = Alignment.Center
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                ) {
                     CircularProgressIndicator(color = LimeGreen)
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
-                        text = if (state.isDeletingAccount) "Eliminando cuenta..." else "Procesando...",
+                        text = stringResource(
+                            if (state.isDeletingAccount) R.string.profile_deleting_account else R.string.profile_processing
+                        ),
                         color = Color.White,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Medium

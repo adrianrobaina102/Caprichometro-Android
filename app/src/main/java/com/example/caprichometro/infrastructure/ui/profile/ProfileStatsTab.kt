@@ -25,6 +25,10 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -79,11 +83,19 @@ internal fun ProfileStatsTab(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(20.dp)
             ) {
+                val donutCd = stringResource(
+                    if (isOwnProfile) R.string.profile_stats_donut_cd else R.string.profile_stats_donut_other_cd,
+                    hiceCasoPercent,
+                    totalResueltas
+                )
                 Box(
                     modifier = Modifier.size(92.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    DecisionDonutChart(percent = hiceCasoPercent / 100f)
+                    DecisionDonutChart(
+                        percent = hiceCasoPercent / 100f,
+                        contentDescription = donutCd
+                    )
                     Text(
                         text = "$hiceCasoPercent%",
                         color = Color.White,
@@ -92,7 +104,7 @@ internal fun ProfileStatsTab(
                     )
                 }
 
-                Column {
+                Column(modifier = Modifier.semantics(mergeDescendants = true) {}) {
                     Text(
                         text = stringResource(
                             if (isOwnProfile) R.string.profile_stats_listened_title else R.string.profile_stats_listened_title_other
@@ -143,18 +155,24 @@ internal fun ProfileStatsTab(
                         ),
                         color = Color.White,
                         fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.semantics { heading() }
                     )
-                    Text(
-                        text = stringResource(R.string.profile_stats_see_all),
-                        color = LimeGreen,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
+                    Box(
                         modifier = Modifier
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                             .clip(RoundedCornerShape(8.dp))
-                            .clickable { openSheet(null) }
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
+                            .clickable(role = Role.Button) { openSheet(null) }
+                            .padding(horizontal = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = stringResource(R.string.profile_stats_see_all),
+                            color = LimeGreen,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(18.dp))
@@ -198,15 +216,22 @@ internal fun ProfileStatsTab(
 }
 
 @Composable
-private fun DecisionDonutChart(percent: Float) {
-    Canvas(modifier = Modifier.fillMaxSize()) {
+private fun DecisionDonutChart(
+    percent: Float,
+    contentDescription: String
+) {
+    Canvas(
+        modifier = Modifier
+            .fillMaxSize()
+            .semantics { this.contentDescription = contentDescription }
+    ) {
         val strokeWidth = 11.dp.toPx()
         val diameter = size.minDimension - strokeWidth
         val topLeft = Offset(strokeWidth / 2f, strokeWidth / 2f)
         val arcSize = Size(diameter, diameter)
 
         drawArc(
-            color = Color(0xFF2B2E24),
+            color = Color(0xFF686D5B),
             startAngle = 0f,
             sweepAngle = 360f,
             useCenter = false,
@@ -236,10 +261,16 @@ private fun CategoryStatItem(
     backgroundColor: Color,
     onClick: () -> Unit
 ) {
+    val openCategoryCd = stringResource(R.string.profile_open_categories_action)
     Column(
         modifier = Modifier
             .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
+            .clickable(
+                role = Role.Button,
+                onClickLabel = openCategoryCd,
+                onClick = onClick
+            )
+            .semantics(mergeDescendants = true) {}
             .padding(horizontal = 6.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center

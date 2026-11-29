@@ -77,7 +77,10 @@ import kotlin.math.abs
 
 @Composable
 internal fun StatColumn(value: String, label: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.semantics(mergeDescendants = true) {}
+    ) {
         Text(
             text = value,
             color = Color.White,

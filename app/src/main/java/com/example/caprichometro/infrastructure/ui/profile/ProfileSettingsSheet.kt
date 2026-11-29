@@ -3,10 +3,13 @@ package com.example.caprichometro.infrastructure.ui.profile
 import android.content.Intent
 import android.provider.Settings
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -31,6 +34,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -61,6 +68,10 @@ internal fun ProfileSettingsModalSheet(
     var activeSubSheet by remember { mutableStateOf(SettingsSubSheet.MAIN) }
     var selectedLanguage by remember { mutableStateOf(AppLocaleManager.getSelectedLanguage(context)) }
 
+    BackHandler(enabled = activeSubSheet != SettingsSubSheet.MAIN) {
+        activeSubSheet = SettingsSubSheet.MAIN
+    }
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         containerColor = SheetBackground,
@@ -73,7 +84,7 @@ internal fun ProfileSettingsModalSheet(
                     .width(42.dp)
                     .height(4.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFF5A5A5E))
+                    .background(Color(0xFF787880))
             )
         }
     ) {
@@ -167,13 +178,14 @@ internal fun ProfileSettingsModalSheet(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable(onClick = onSignOut)
+                            .defaultMinSize(minHeight = 48.dp)
+                            .clickable(role = Role.Button, onClick = onSignOut)
                             .padding(vertical = 18.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ExitToApp,
-                            contentDescription = stringResource(R.string.profile_settings_sign_out),
+                            contentDescription = null,
                             tint = BadgeRed,
                             modifier = Modifier.size(22.dp)
                         )
@@ -214,7 +226,7 @@ internal fun ProfileSettingsModalSheet(
                 ) {
                     IconButton(
                         onClick = { activeSubSheet = SettingsSubSheet.MAIN },
-                        modifier = Modifier.size(32.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -222,12 +234,13 @@ internal fun ProfileSettingsModalSheet(
                             tint = Color.White
                         )
                     }
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = stringResource(R.string.profile_privacy_title),
                         color = Color.White,
                         fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.semantics { heading() }
                     )
                 }
 
@@ -236,7 +249,8 @@ internal fun ProfileSettingsModalSheet(
                     color = SubtleGray,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.8.sp
+                    letterSpacing = 0.8.sp,
+                    modifier = Modifier.semantics { heading() }
                 )
 
                 Spacer(modifier = Modifier.height(10.dp))
@@ -284,8 +298,9 @@ internal fun ProfileSettingsModalSheet(
                                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                                     modifier = Modifier
                                         .weight(1f)
+                                        .defaultMinSize(minHeight = 48.dp)
                                         .clip(RoundedCornerShape(10.dp))
-                                        .clickable {
+                                        .clickable(role = Role.Button) {
                                             Toast.makeText(
                                                 context,
                                                 blockedHintToast,
@@ -299,7 +314,8 @@ internal fun ProfileSettingsModalSheet(
                                         username = blockedUser.username,
                                         size = 34.dp,
                                         backgroundColor = avatarColorFor(blockedUser.username),
-                                        fontSize = 14.sp
+                                        fontSize = 14.sp,
+                                        decorative = true
                                     )
                                     Text(
                                         text = "@${blockedUser.username}",
@@ -312,13 +328,19 @@ internal fun ProfileSettingsModalSheet(
                                 }
 
                                 val isUnblocking = blockedUser.uid in unblockingUserIds
+                                val loadingCd = stringResource(R.string.action_loading)
+                                val unblockLabel = stringResource(R.string.profile_privacy_unblock_action)
                                 OutlinedButton(
                                     onClick = { onUnblockUser(blockedUser.uid) },
                                     enabled = !isUnblocking,
                                     shape = RoundedCornerShape(50),
                                     colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                                    modifier = Modifier.height(32.dp)
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                    modifier = Modifier
+                                        .defaultMinSize(minHeight = 48.dp)
+                                        .semantics {
+                                            contentDescription = if (isUnblocking) loadingCd else "$unblockLabel @${blockedUser.username}"
+                                        }
                                 ) {
                                     Icon(
                                         imageVector = AppIcons.LockOpen,
@@ -327,7 +349,7 @@ internal fun ProfileSettingsModalSheet(
                                         modifier = Modifier.size(14.dp)
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text(if (isUnblocking) "..." else stringResource(R.string.profile_privacy_unblock_action), fontSize = 12.sp)
+                                    Text(if (isUnblocking) "..." else unblockLabel, fontSize = 12.sp)
                                 }
                             }
                         }
@@ -394,7 +416,7 @@ private fun LanguagePickerSubSheet(
         ) {
             IconButton(
                 onClick = onBack,
-                modifier = Modifier.size(32.dp)
+                modifier = Modifier.size(48.dp)
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -402,43 +424,51 @@ private fun LanguagePickerSubSheet(
                     tint = Color.White
                 )
             }
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(4.dp))
             Text(
                 text = stringResource(R.string.language_sheet_title),
                 color = Color.White,
                 fontSize = 18.sp,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.semantics { heading() }
             )
         }
 
-        options.forEachIndexed { index, (language, label) ->
-            val isSelected = selectedLanguage == language
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable { onSelectLanguage(language) }
-                    .padding(vertical = 15.dp, horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = label,
-                    color = if (isSelected) LimeGreen else Color.White,
-                    fontSize = 16.sp,
-                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                    modifier = Modifier.weight(1f)
-                )
-                if (isSelected) {
-                    Icon(
-                        imageVector = Icons.Default.Check,
-                        contentDescription = null,
-                        tint = LimeGreen,
-                        modifier = Modifier.size(20.dp)
+        Column(modifier = Modifier.selectableGroup()) {
+            options.forEachIndexed { index, (language, label) ->
+                val isSelected = selectedLanguage == language
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 48.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .selectable(
+                            selected = isSelected,
+                            role = Role.RadioButton,
+                            onClick = { onSelectLanguage(language) }
+                        )
+                        .padding(vertical = 15.dp, horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = label,
+                        color = if (isSelected) LimeGreen else Color.White,
+                        fontSize = 16.sp,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                        modifier = Modifier.weight(1f)
                     )
+                    if (isSelected) {
+                        Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = null,
+                            tint = LimeGreen,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
-            }
-            if (index < options.lastIndex) {
-                HorizontalDivider(color = DividerDark, thickness = 0.8.dp)
+                if (index < options.lastIndex) {
+                    HorizontalDivider(color = DividerDark, thickness = 0.8.dp)
+                }
             }
         }
     }
