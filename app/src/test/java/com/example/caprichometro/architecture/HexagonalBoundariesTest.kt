@@ -47,9 +47,12 @@ class HexagonalBoundariesTest {
     }
 
     @Test
-    fun `application layer does not depend on infrastructure`() {
+    fun `application layer does not depend on infrastructure, Firebase or Android UI`() {
         val root = resolveAppPackageRoot()
         val applicationDir = File(root, "application")
+        val knownAndroidContextException = setOf(
+            "usecase${File.separator}auth${File.separator}SignInWithGoogleUseCase.kt"
+        )
 
         val violations = mutableListOf<String>()
         applicationDir.walkTopDown()
@@ -58,11 +61,50 @@ class HexagonalBoundariesTest {
                 val rel = file.relativeTo(applicationDir).path
                 file.readLines().forEachIndexed { index, raw ->
                     val line = raw.trim()
-                    if (line.startsWith("import com.example.caprichometro.infrastructure.")) {
+                    if (!line.startsWith("import ")) return@forEachIndexed
+                    val isForbidden =
+                        line.startsWith("import com.example.caprichometro.infrastructure.") ||
+                            line.startsWith("import androidx.") ||
+                            line.startsWith("import com.google.firebase.") ||
+                            (line.startsWith("import android.") && rel !in knownAndroidContextException)
+                    if (isForbidden) {
                         violations += "$rel:${index + 1} -> $line"
                     }
                 }
             }
+
+        assertThat(violations).isEmpty()
+    }
+
+    @Test
+    fun `domain and application contain no inline fully qualified infrastructure or framework references`() {
+        val root = resolveAppPackageRoot()
+        val forbiddenPrefixes = listOf(
+            "com.example.caprichometro.infrastructure.",
+            "com.google.firebase.",
+            "androidx."
+        )
+        val violations = mutableListOf<String>()
+
+        listOf("domain", "application").forEach { layer ->
+            val layerDir = File(root, layer)
+            layerDir.walkTopDown()
+                .filter { it.isFile && it.extension == "kt" }
+                .forEach { file ->
+                    val rel = "$layer/${file.relativeTo(layerDir).path}"
+                    file.readLines().forEachIndexed { index, raw ->
+                        val line = raw.trim()
+                        if (line.startsWith("package ") || line.startsWith("import ") ||
+                            line.startsWith("//") || line.startsWith("/*") || line.startsWith("*")
+                        ) {
+                            return@forEachIndexed
+                        }
+                        forbiddenPrefixes.firstOrNull { line.contains(it) }?.let { match ->
+                            violations += "$rel:${index + 1} -> inline reference to $match"
+                        }
+                    }
+                }
+        }
 
         assertThat(violations).isEmpty()
     }
@@ -90,5 +132,19 @@ class HexagonalBoundariesTest {
             .orEmpty()
 
         assertThat(looseFiles).isEmpty()
+    }
+
+    @Test
+    fun `domain and application contain no ViewModel classes`() {
+        val root = resolveAppPackageRoot()
+        val strayViewModels = listOf("domain", "application").flatMap { layer ->
+            val layerDir = File(root, layer)
+            layerDir.walkTopDown()
+                .filter { it.isFile && it.extension == "kt" && it.name.endsWith("ViewModel.kt") }
+                .map { "$layer/${it.relativeTo(layerDir).path}" }
+                .toList()
+        }
+
+        assertThat(strayViewModels).isEmpty()
     }
 }
