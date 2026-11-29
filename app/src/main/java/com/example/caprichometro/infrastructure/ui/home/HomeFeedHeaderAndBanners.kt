@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -32,6 +34,12 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import com.example.caprichometro.domain.model.Caprice
 import com.example.caprichometro.domain.model.CapricePrice
@@ -105,13 +113,13 @@ internal fun FriendsLocationPermissionBanner(
         }
         IconButton(
             onClick = onDismiss,
-            modifier = Modifier.size(24.dp)
+            modifier = Modifier.size(48.dp)
         ) {
             Icon(
                 imageVector = Icons.Default.Close,
                 contentDescription = stringResource(R.string.home_location_banner_dismiss_cd),
                 tint = TextSecondary,
-                modifier = Modifier.size(15.dp)
+                modifier = Modifier.size(16.dp)
             )
         }
     }
@@ -128,7 +136,8 @@ internal fun HomeFeedTabBar(
             .clip(RoundedCornerShape(14.dp))
             .background(CardBg)
             .border(1.dp, CardBorder, RoundedCornerShape(14.dp))
-            .padding(4.dp),
+            .padding(4.dp)
+            .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         HomeFeedTabPill(
@@ -155,10 +164,15 @@ private fun HomeFeedTabPill(
 ) {
     Box(
         modifier = modifier
+            .defaultMinSize(minHeight = 48.dp)
             .clip(RoundedCornerShape(10.dp))
             .background(if (selected) LimeAccent else Color.Transparent)
-            .clickable(onClick = onClick)
-            .padding(vertical = 9.dp),
+            .selectable(
+                selected = selected,
+                role = Role.Tab,
+                onClick = onClick
+            )
+            .padding(vertical = 10.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
@@ -196,7 +210,8 @@ internal fun FeedErrorState(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 32.dp),
+            .padding(horizontal = 32.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -204,7 +219,8 @@ internal fun FeedErrorState(
             text = title,
             color = Color.White,
             fontSize = 18.sp,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.semantics { heading() }
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
@@ -245,7 +261,8 @@ internal fun FriendsEmptyState(
                 .size(68.dp)
                 .clip(CircleShape)
                 .background(CardBg)
-                .border(1.dp, CardBorder, CircleShape),
+                .border(1.dp, CardBorder, CircleShape)
+                .clearAndSetSemantics {},
             contentAlignment = Alignment.Center
         ) {
             Text(text = "👀", fontSize = 30.sp)
@@ -255,7 +272,8 @@ internal fun FriendsEmptyState(
             text = stringResource(R.string.home_empty_friends_title),
             color = Color.White,
             fontSize = 19.sp,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.semantics { heading() }
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
@@ -311,7 +329,8 @@ internal fun FeedActionState(
                 .size(68.dp)
                 .clip(CircleShape)
                 .background(CardBg)
-                .border(1.dp, CardBorder, CircleShape),
+                .border(1.dp, CardBorder, CircleShape)
+                .clearAndSetSemantics {},
             contentAlignment = Alignment.Center
         ) {
             Text(text = emoji, fontSize = 30.sp)
@@ -322,7 +341,8 @@ internal fun FeedActionState(
             color = Color.White,
             fontSize = 19.sp,
             fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { heading() }
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(

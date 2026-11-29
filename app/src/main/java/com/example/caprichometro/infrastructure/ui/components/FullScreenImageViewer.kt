@@ -5,13 +5,17 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -28,13 +32,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
-import com.example.caprichometro.infrastructure.util.ImageModelHelper
+import com.example.caprichometro.R
 
 /**
  * Diálogo modal a pantalla completa con soporte de zoom táctil (pinch-to-zoom)
@@ -43,12 +48,13 @@ import com.example.caprichometro.infrastructure.util.ImageModelHelper
 @Composable
 fun FullScreenImageViewer(
     imageUrl: String,
-    contentDescription: String = "Imagen ampliada",
+    contentDescription: String? = null,
     onDismiss: () -> Unit
 ) {
     if (imageUrl.isBlank()) return
 
     val imageModel = com.example.caprichometro.infrastructure.util.rememberImageModel(imageUrl)
+    val resolvedContentDescription = contentDescription ?: stringResource(R.string.fullscreen_image_cd)
 
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
@@ -107,7 +113,7 @@ fun FullScreenImageViewer(
             ) {
                 AsyncImage(
                     model = imageModel,
-                    contentDescription = contentDescription,
+                    contentDescription = resolvedContentDescription,
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(horizontal = 12.dp, vertical = 60.dp)
@@ -121,38 +127,82 @@ fun FullScreenImageViewer(
                 )
             }
 
-            // Botón de cierre en la esquina superior derecha
-            Box(
+            // Botón de cierre con área táctil >= 48 dp en la esquina superior derecha
+            IconButton(
+                onClick = onDismiss,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(top = 40.dp, end = 20.dp)
-                    .size(42.dp)
-                    .background(Color(0xFF222225), CircleShape),
-                contentAlignment = Alignment.Center
+                    .padding(top = 36.dp, end = 16.dp)
+                    .size(48.dp)
             ) {
-                IconButton(onClick = onDismiss) {
+                Box(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .background(Color(0xFF222225), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = "Cerrar",
+                        contentDescription = stringResource(R.string.action_close),
                         tint = Color.White
                     )
                 }
             }
 
-            // Indicador de zoom / ayuda al pie
-            if (scale > 1f) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = 32.dp)
-                        .background(Color(0xFF1E1E22).copy(alpha = 0.85f), CircleShape)
-                        .padding(horizontal = 16.dp, vertical = 6.dp)
+            // Controles accesibles de zoom alternativos al gesto multitáctil (WCAG 2.5.1)
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 28.dp)
+                    .background(Color(0xFF1E1E22).copy(alpha = 0.88f), CircleShape)
+                    .padding(horizontal = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                IconButton(
+                    onClick = {
+                        val next = (scale - 0.75f).coerceAtLeast(1f)
+                        scale = next
+                        if (next == 1f) offset = Offset.Zero
+                    },
+                    enabled = scale > 1f,
+                    modifier = Modifier.size(48.dp)
                 ) {
-                    Text(
-                        text = "Doble toque para restablecer",
-                        color = Color.LightGray,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = stringResource(R.string.fullscreen_zoom_out_cd),
+                        tint = if (scale > 1f) Color.White else Color.Gray,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                if (scale > 1f) {
+                    IconButton(
+                        onClick = {
+                            scale = 1f
+                            offset = Offset.Zero
+                        },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = stringResource(R.string.fullscreen_zoom_reset_cd),
+                            tint = Color.White,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+                IconButton(
+                    onClick = {
+                        scale = (scale + 0.75f).coerceAtMost(4.5f)
+                    },
+                    enabled = scale < 4.5f,
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = stringResource(R.string.fullscreen_zoom_in_cd),
+                        tint = if (scale < 4.5f) Color.White else Color.Gray,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }

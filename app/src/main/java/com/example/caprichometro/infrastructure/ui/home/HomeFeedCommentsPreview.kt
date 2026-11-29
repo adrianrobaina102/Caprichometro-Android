@@ -11,6 +11,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Close
@@ -32,9 +34,12 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import com.example.caprichometro.domain.model.Caprice
 import com.example.caprichometro.domain.model.CapricePrice
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -159,7 +164,8 @@ internal fun FeedCommentsPreviewSheet(
                 text = stringResource(R.string.feed_comments_sheet_title),
                 color = Color.White,
                 fontSize = 18.sp,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.semantics { heading() }
             )
             Text(
                 text = item.caprice.question,
@@ -192,7 +198,8 @@ internal fun FeedCommentsPreviewSheet(
                         size = 30.dp,
                         backgroundColor = LimeAccent.copy(alpha = 0.25f),
                         fontSize = 12.sp,
-                        textColor = LimeAccent
+                        textColor = LimeAccent,
+                        decorative = true
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Row(
@@ -228,10 +235,17 @@ internal fun FeedCommentsPreviewSheet(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                val submitComment = {
+                    val trimmed = draftText.trim()
+                    if (trimmed.isNotEmpty()) {
+                        previewComments = previewComments + SampleFeedComment("tu", trimmed, nowLabel)
+                        draftText = ""
+                    }
+                }
                 OutlinedTextField(
                     value = draftText,
                     onValueChange = { draftText = it },
-                    placeholder = {
+                    label = {
                         Text(
                             text = stringResource(R.string.feed_comments_input_placeholder),
                             color = TextSecondary,
@@ -239,27 +253,25 @@ internal fun FeedCommentsPreviewSheet(
                         )
                     },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                    keyboardActions = KeyboardActions(onSend = { submitComment() }),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = LimeAccent,
-                        unfocusedBorderColor = CardBorder,
+                        unfocusedBorderColor = Color(0xFF65656E),
                         focusedTextColor = Color.White,
                         unfocusedTextColor = Color.White,
+                        focusedLabelColor = LimeAccent,
+                        unfocusedLabelColor = TextSecondary,
                         cursorColor = LimeAccent
                     ),
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.weight(1f)
                 )
                 IconButton(
-                    onClick = {
-                        val trimmed = draftText.trim()
-                        if (trimmed.isNotEmpty()) {
-                            previewComments = previewComments + SampleFeedComment("tu", trimmed, nowLabel)
-                            draftText = ""
-                        }
-                    },
+                    onClick = submitComment,
                     enabled = draftText.isNotBlank(),
                     modifier = Modifier
-                        .size(46.dp)
+                        .size(48.dp)
                         .clip(CircleShape)
                         .background(if (draftText.isNotBlank()) LimeAccent else CardBg)
                 ) {

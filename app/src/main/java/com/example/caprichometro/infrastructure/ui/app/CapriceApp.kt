@@ -9,10 +9,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
@@ -20,7 +23,6 @@ import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -40,6 +42,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.Lifecycle
@@ -67,6 +72,7 @@ import com.example.caprichometro.infrastructure.ui.home.HomeFeedViewModel
 import com.example.caprichometro.infrastructure.ui.home.HomeScreen
 import com.example.caprichometro.infrastructure.ui.profile.ProfileScreen
 import com.example.caprichometro.infrastructure.ui.profile.ProfileViewModel
+import com.example.caprichometro.infrastructure.ui.theme.CaprichometroTheme
 import com.example.caprichometro.infrastructure.ui.voting.ActivePollScreen
 import com.example.caprichometro.infrastructure.ui.voting.ActivePollViewModel
 import com.example.caprichometro.infrastructure.ui.voting.ResultScreen
@@ -299,7 +305,7 @@ fun CapriceApp(
         }
     )
 
-    MaterialTheme {
+    CaprichometroTheme(darkTheme = true, dynamicColor = false) {
         Surface(
             modifier = Modifier.fillMaxSize(),
             color = NavBarBg
@@ -684,15 +690,21 @@ private fun BottomNavigationBar(
         modifier = Modifier
             .fillMaxWidth()
             .background(NavBarBg)
-            .padding(vertical = 12.dp),
+            .padding(vertical = 8.dp)
+            .selectableGroup(),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically
     ) {
         val isHomeSelected = currentRoute == AppRoute.Home || currentRoute == AppRoute.FriendPoll
         Box(
             modifier = Modifier
-                .size(44.dp)
-                .clickable(enabled = !isDeletingAccount, onClick = onSelectHome),
+                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                .selectable(
+                    selected = isHomeSelected,
+                    enabled = !isDeletingAccount,
+                    role = Role.Tab,
+                    onClick = onSelectHome
+                ),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -708,11 +720,19 @@ private fun BottomNavigationBar(
             currentRoute == AppRoute.Result
         Box(
             modifier = Modifier
-                .size(44.dp)
-                .clickable(enabled = !isDeletingAccount, onClick = onSelectCreate),
+                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                .selectable(
+                    selected = isCreateSelected,
+                    enabled = !isDeletingAccount,
+                    role = Role.Tab,
+                    onClick = onSelectCreate
+                ),
             contentAlignment = Alignment.Center
         ) {
-            CameraNavIcon(tint = if (isCreateSelected) ActiveLime else InactiveIcon)
+            CameraNavIcon(
+                tint = if (isCreateSelected) ActiveLime else InactiveIcon,
+                contentDescription = stringResource(R.string.nav_create)
+            )
         }
 
         val isProfileSelected = (currentRoute == AppRoute.Profile &&
@@ -720,8 +740,13 @@ private fun BottomNavigationBar(
             currentRoute == AppRoute.AddFriend
         Box(
             modifier = Modifier
-                .size(44.dp)
-                .clickable(enabled = !isDeletingAccount, onClick = onSelectProfile),
+                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                .selectable(
+                    selected = isProfileSelected,
+                    enabled = !isDeletingAccount,
+                    role = Role.Tab,
+                    onClick = onSelectProfile
+                ),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -735,8 +760,15 @@ private fun BottomNavigationBar(
 }
 
 @Composable
-private fun CameraNavIcon(tint: Color) {
-    Canvas(modifier = Modifier.size(25.dp)) {
+private fun CameraNavIcon(
+    tint: Color,
+    contentDescription: String
+) {
+    Canvas(
+        modifier = Modifier
+            .size(25.dp)
+            .semantics { this.contentDescription = contentDescription }
+    ) {
         val stroke = 2.dp.toPx()
         val w = size.width
         val h = size.height

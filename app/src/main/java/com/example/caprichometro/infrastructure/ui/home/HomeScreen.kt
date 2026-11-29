@@ -42,8 +42,12 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -270,7 +274,9 @@ fun HomeScreen(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .semantics { heading() }
                     )
 
                     HomeFriendsHeaderButton(
@@ -356,6 +362,7 @@ fun HomeScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(horizontal = 16.dp, vertical = 4.dp)
+                                        .semantics { liveRegion = LiveRegionMode.Assertive }
                                 )
                             }
                             if (!state.isLocationPermissionGranted &&
@@ -519,7 +526,7 @@ fun HomeScreen(
     fullScreenImageUrl?.let { url ->
         FullScreenImageViewer(
             imageUrl = url,
-            contentDescription = "Foto de la duda",
+            contentDescription = stringResource(R.string.home_doubt_photo_cd),
             onDismiss = { fullScreenImageUrl = null }
         )
     }
@@ -545,20 +552,23 @@ internal fun OwnHomeAvatarButton(
     val cdText = stringResource(
         if (isActive) R.string.home_own_avatar_active_cd else R.string.home_own_avatar_profile_cd
     )
+    val longClickLabel = stringResource(R.string.home_own_avatar_long_click_label)
 
     Box(
         modifier = Modifier
-            .size(46.dp)
+            .size(48.dp)
             .clip(CircleShape)
             .combinedClickable(
                 onClick = onClick,
-                onLongClick = onLongClick
+                onClickLabel = cdText,
+                onLongClick = onLongClick,
+                onLongClickLabel = longClickLabel
             )
             .semantics { contentDescription = cdText },
         contentAlignment = Alignment.Center
     ) {
         if (isActive) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
+            Canvas(modifier = Modifier.size(44.dp)) {
                 val strokeWidth = 2.5.dp.toPx()
                 drawCircle(
                     color = CardBorder,
@@ -575,7 +585,7 @@ internal fun OwnHomeAvatarButton(
         } else {
             Box(
                 modifier = Modifier
-                    .fillMaxSize()
+                    .size(44.dp)
                     .border(1.dp, CardBorder, CircleShape)
             )
         }
@@ -584,7 +594,8 @@ internal fun OwnHomeAvatarButton(
             username = userProfile.username,
             size = 38.dp,
             backgroundColor = LimeAccent,
-            fontSize = 15.sp
+            fontSize = 15.sp,
+            decorative = true
         )
     }
 }
@@ -595,24 +606,39 @@ internal fun HomeFriendsHeaderButton(
     onClick: () -> Unit
 ) {
     val cdText = stringResource(R.string.home_friends_button_cd)
+    val pendingState = if (pendingRequestsCount > 0) {
+        stringResource(R.string.friends_requests_count_cd, pendingRequestsCount)
+    } else null
+
     Box(
-        modifier = Modifier.size(44.dp),
+        modifier = Modifier.size(48.dp),
         contentAlignment = Alignment.Center
     ) {
         IconButton(
             onClick = onClick,
             modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(CardBg)
-                .border(1.dp, CardBorder, CircleShape)
+                .size(48.dp)
+                .then(
+                    if (pendingState != null) {
+                        Modifier.semantics { stateDescription = pendingState }
+                    } else Modifier
+                )
         ) {
-            Icon(
-                imageVector = AppIcons.Group,
-                contentDescription = cdText,
-                tint = Color.White,
-                modifier = Modifier.size(20.dp)
-            )
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(CardBg)
+                    .border(1.dp, CardBorder, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = AppIcons.Group,
+                    contentDescription = cdText,
+                    tint = Color.White,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
         }
         if (pendingRequestsCount > 0) {
             Box(
@@ -620,7 +646,7 @@ internal fun HomeFriendsHeaderButton(
                     .align(Alignment.TopEnd)
                     .defaultMinSize(minWidth = 18.dp, minHeight = 18.dp)
                     .clip(RoundedCornerShape(50))
-                    .background(Color(0xFFE53935))
+                    .background(Color(0xFFC62828))
                     .padding(horizontal = 4.dp),
                 contentAlignment = Alignment.Center
             ) {

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -32,6 +33,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -63,11 +67,12 @@ internal fun PollVotersButton(
 
     Row(
         modifier = modifier
+            .defaultMinSize(minHeight = 48.dp)
             .clip(RoundedCornerShape(50))
             .background(VotersCardBg)
             .border(1.dp, VotersBorder, RoundedCornerShape(50))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
@@ -85,7 +90,8 @@ internal fun PollVotersButton(
                         username = username,
                         size = 24.dp,
                         backgroundColor = VotersLime,
-                        fontSize = 11.sp
+                        fontSize = 11.sp,
+                        decorative = true
                     )
                 }
             }
@@ -133,7 +139,8 @@ internal fun PollVotersSheet(
                 text = stringResource(R.string.poll_voters_sheet_title, sortedVotes.size),
                 color = Color.White,
                 fontSize = 18.sp,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.semantics { heading() }
             )
             Spacer(modifier = Modifier.height(14.dp))
 
@@ -146,7 +153,8 @@ internal fun PollVotersSheet(
                         text = stringResource(R.string.poll_voters_group_a, caprice.answer1, groupA.size),
                         color = VotersLime,
                         fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.semantics { heading() }
                     )
                 }
                 if (groupA.isEmpty()) {
@@ -179,7 +187,8 @@ internal fun PollVotersSheet(
                         text = stringResource(R.string.poll_voters_group_b, caprice.answer2, groupB.size),
                         color = VotersLime,
                         fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.semantics { heading() }
                     )
                 }
                 if (groupB.isEmpty()) {
@@ -225,7 +234,8 @@ private fun VoterRow(
             username = username,
             size = 34.dp,
             backgroundColor = VotersLime,
-            fontSize = 14.sp
+            fontSize = 14.sp,
+            decorative = true
         )
         Spacer(modifier = Modifier.width(10.dp))
         Text(

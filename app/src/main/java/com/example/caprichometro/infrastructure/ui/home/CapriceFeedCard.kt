@@ -32,6 +32,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import com.example.caprichometro.domain.model.Caprice
 import com.example.caprichometro.domain.model.CapricePrice
@@ -92,13 +96,15 @@ internal fun CapriceFeedCard(
     val typeEmoji = if (caprice.type.contains("compra", ignoreCase = true)) "🛍️" else "🎉"
     val typeDisplay = localizedCapriceType(context, caprice.type)
 
+    val openPollAction = stringResource(R.string.feed_open_poll_action)
+    val openAuthorAction = stringResource(R.string.feed_open_author_profile_action, author.username)
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
             .background(CardBg)
             .border(1.dp, CardBorder, RoundedCornerShape(18.dp))
-            .clickable(onClick = onClick)
+            .clickable(onClickLabel = openPollAction, onClick = onClick)
             .padding(16.dp)
     ) {
         // Cabecera: Avatar + @username siempre reactivos (perfil si amigo/propio, ficha añadir si desconocido)
@@ -114,10 +120,14 @@ internal fun CapriceFeedCard(
             Row(
                 modifier = Modifier
                     .weight(1f)
+                    .defaultMinSize(minHeight = 48.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .then(
                         if (hasAuthorTapAction) {
-                            Modifier.clickable {
+                            Modifier.clickable(
+                                role = Role.Button,
+                                onClickLabel = openAuthorAction
+                            ) {
                                 if (canOpenAuthor) {
                                     onNavigateToUserProfile(author.uid)
                                 } else {
@@ -128,7 +138,7 @@ internal fun CapriceFeedCard(
                             Modifier
                         }
                     )
-                    .padding(vertical = 2.dp, horizontal = 2.dp),
+                    .padding(vertical = 4.dp, horizontal = 2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 UserAvatar(
@@ -136,7 +146,8 @@ internal fun CapriceFeedCard(
                     username = author.username,
                     size = 38.dp,
                     backgroundColor = LimeAccent,
-                    fontSize = 16.sp
+                    fontSize = 16.sp,
+                    decorative = true
                 )
 
                 Spacer(modifier = Modifier.width(10.dp))
@@ -244,7 +255,7 @@ internal fun CapriceFeedCard(
             ) {
                 AsyncImage(
                     model = imageModel,
-                    contentDescription = caprice.question,
+                    contentDescription = stringResource(R.string.poll_enlarge_photo_cd),
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop
                 )
@@ -336,7 +347,9 @@ private fun FeedOptionPill(
             Text(
                 text = "🏆",
                 fontSize = 13.sp,
-                modifier = Modifier.padding(end = 8.dp)
+                modifier = Modifier
+                    .padding(end = 8.dp)
+                    .clearAndSetSemantics {}
             )
         }
         Text(
@@ -367,7 +380,8 @@ private fun FeedOptionPill(
                                     username = voter.username,
                                     size = 18.dp,
                                     backgroundColor = LimeAccent,
-                                    fontSize = 9.sp
+                                    fontSize = 9.sp,
+                                    decorative = true
                                 )
                             }
                         }

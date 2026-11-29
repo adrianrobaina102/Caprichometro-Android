@@ -32,6 +32,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import com.example.caprichometro.domain.model.Caprice
 import com.example.caprichometro.domain.model.CapricePrice
@@ -172,7 +176,8 @@ private fun FarCapricesSectionHeader() {
                 text = stringResource(R.string.home_far_section_title),
                 color = Color.White,
                 fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.semantics { heading() }
             )
             Text(
                 text = stringResource(R.string.home_far_section_badge),
@@ -218,7 +223,8 @@ private fun FeedPaginationFooter(
             },
             color = TextSecondary,
             fontSize = 12.sp,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
         )
 
         if (hasMore) {

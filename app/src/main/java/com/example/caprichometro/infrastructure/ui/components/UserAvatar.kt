@@ -16,10 +16,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import coil.compose.AsyncImage
+import com.example.caprichometro.R
 import com.example.caprichometro.infrastructure.util.rememberImageModel
 
 @Composable
@@ -30,23 +33,26 @@ fun UserAvatar(
     backgroundColor: Color,
     fontSize: TextUnit,
     modifier: Modifier = Modifier,
-    textColor: Color = Color(0xFF1A1A1A)
+    textColor: Color = Color(0xFF1A1A1A),
+    decorative: Boolean = false
 ) {
     val initial = username.removePrefix("@").trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?"
     var loadFailed by remember(photoUrl) { mutableStateOf(false) }
     val imageModel = rememberImageModel(photoUrl)
+    val avatarCd = if (decorative) null else stringResource(R.string.avatar_cd, username)
 
     Box(
         modifier = modifier
             .size(size)
             .clip(CircleShape)
-            .background(backgroundColor),
+            .background(backgroundColor)
+            .then(if (decorative) Modifier.clearAndSetSemantics {} else Modifier),
         contentAlignment = Alignment.Center
     ) {
         if (photoUrl.isNotBlank() && !loadFailed) {
             AsyncImage(
                 model = imageModel,
-                contentDescription = "Avatar de $username",
+                contentDescription = avatarCd,
                 contentScale = ContentScale.Crop,
                 onError = { loadFailed = true },
                 modifier = Modifier.fillMaxSize()

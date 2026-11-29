@@ -20,6 +20,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -48,7 +52,7 @@ internal fun GeneralAuthorProfileSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         containerColor = Color(0xFF141416),
-        dragHandle = { BottomSheetDefaults.DragHandle(color = Color(0xFF3A3A3C)) }
+        dragHandle = { BottomSheetDefaults.DragHandle(color = Color(0xFF787880)) }
     ) {
         Column(
             modifier = Modifier
@@ -63,6 +67,7 @@ internal fun GeneralAuthorProfileSheet(
                 size = 68.dp,
                 backgroundColor = SheetLimeAccent,
                 fontSize = 26.sp,
+                decorative = true,
                 modifier = Modifier.border(1.5.dp, SheetLimeAccent.copy(alpha = 0.45f), CircleShape)
             )
 
@@ -72,7 +77,8 @@ internal fun GeneralAuthorProfileSheet(
                 text = "@$cleanUsername",
                 color = Color.White,
                 fontSize = 20.sp,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.semantics { heading() }
             )
 
             Spacer(modifier = Modifier.height(6.dp))
@@ -98,7 +104,8 @@ internal fun GeneralAuthorProfileSheet(
                     text = localizedUiMessage(requestError),
                     color = Color(0xFFFF6B6B),
                     fontSize = 12.sp,
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }
                 )
             }
 

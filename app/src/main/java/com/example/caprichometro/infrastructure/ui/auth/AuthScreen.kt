@@ -5,14 +5,19 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
@@ -25,6 +30,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -48,6 +61,7 @@ val DarkBackground = Color(0xFF121212)
 val LimeGreen = Color(0xFFD4FF00)
 val DarkSurface = Color(0xFF1E1E1E)
 val BorderGray = Color(0xFF2A2A2A)
+private val AccessibleInputBorder = Color(0xFF65656E)
 
 private val AuthDarkColorScheme = darkColorScheme(
     primary = LimeGreen,
@@ -149,7 +163,8 @@ fun AuthScreen(
             text = "Caprichómetro",
             color = Color.White,
             fontSize = 28.sp,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.semantics { heading() }
         )
         Text(
             text = stringResource(R.string.auth_subtitle),
@@ -163,6 +178,7 @@ fun AuthScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(DarkSurface, RoundedCornerShape(12.dp))
+                .selectableGroup()
         ) {
             AuthTab(
                 text = stringResource(R.string.auth_tab_login),
@@ -192,54 +208,70 @@ fun AuthScreen(
                     username = it
                     viewModel.updateName(it)
                 },
-                placeholder = { Text(stringResource(R.string.auth_username_placeholder), color = Color.Gray) },
-                leadingIcon = { Icon(Icons.Default.Person, contentDescription = stringResource(R.string.auth_username_icon_cd), tint = Color.Gray) },
+                label = { Text(stringResource(R.string.auth_username_placeholder), color = Color.Gray) },
+                leadingIcon = { Icon(Icons.Default.Person, contentDescription = null, tint = Color.Gray) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 shape = RoundedCornerShape(12.dp),
-                colors = TextFieldDefaults.colors(
+                colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = DarkBackground,
                     unfocusedContainerColor = DarkBackground,
-                    focusedIndicatorColor = LimeGreen,
-                    unfocusedIndicatorColor = DarkSurface,
+                    focusedBorderColor = LimeGreen,
+                    unfocusedBorderColor = AccessibleInputBorder,
                     focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White
+                    unfocusedTextColor = Color.White,
+                    focusedLabelColor = LimeGreen,
+                    unfocusedLabelColor = Color.Gray
                 ),
                 modifier = Modifier.fillMaxWidth()
             )
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            Box(
+            val birthdayInteractionSource = remember { MutableInteractionSource() }
+            LaunchedEffect(birthdayInteractionSource) {
+                birthdayInteractionSource.interactions.collect { interaction ->
+                    if (interaction is PressInteraction.Release) {
+                        showDatePicker = true
+                    }
+                }
+            }
+            val birthdayActionLabel = stringResource(R.string.auth_birthday_open_action)
+            OutlinedTextField(
+                value = birthday?.format(DisplayDateFormatter) ?: "",
+                onValueChange = {},
+                readOnly = true,
+                interactionSource = birthdayInteractionSource,
+                label = { Text(stringResource(R.string.auth_birthday_placeholder), color = Color.Gray) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Default.DateRange,
+                        contentDescription = null,
+                        tint = if (birthday != null) LimeGreen else Color.Gray
+                    )
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = DarkBackground,
+                    unfocusedContainerColor = DarkBackground,
+                    focusedBorderColor = LimeGreen,
+                    unfocusedBorderColor = AccessibleInputBorder,
+                    focusedTextColor = Color.White,
+                    unfocusedTextColor = Color.White,
+                    focusedLabelColor = LimeGreen,
+                    unfocusedLabelColor = Color.Gray
+                ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable { showDatePicker = true }
-            ) {
-                OutlinedTextField(
-                    value = birthday?.format(DisplayDateFormatter) ?: "",
-                    onValueChange = {},
-                    placeholder = { Text(stringResource(R.string.auth_birthday_placeholder), color = Color.Gray) },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.DateRange,
-                            contentDescription = stringResource(R.string.auth_birthday_icon_cd),
-                            tint = if (birthday != null) LimeGreen else Color.Gray
-                        )
-                    },
-                    enabled = false,
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    colors = TextFieldDefaults.colors(
-                        disabledContainerColor = DarkBackground,
-                        disabledIndicatorColor = if (birthday != null) BorderGray else DarkSurface,
-                        disabledTextColor = Color.White,
-                        disabledPlaceholderColor = Color.Gray,
-                        disabledLeadingIconColor = if (birthday != null) LimeGreen else Color.Gray
-                    ),
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
+                    .semantics {
+                        role = Role.Button
+                        onClick(label = birthdayActionLabel) {
+                            showDatePicker = true
+                            true
+                        }
+                    }
+            )
 
             Spacer(modifier = Modifier.height(16.dp))
         }
@@ -250,21 +282,23 @@ fun AuthScreen(
                 email = it
                 viewModel.updateEmail(it)
             },
-            placeholder = { Text(stringResource(R.string.auth_email_placeholder), color = Color.Gray) },
-            leadingIcon = { Icon(Icons.Default.Person, contentDescription = stringResource(R.string.auth_email_icon_cd), tint = Color.Gray) },
+            label = { Text(stringResource(R.string.auth_email_placeholder), color = Color.Gray) },
+            leadingIcon = { Icon(Icons.Default.Email, contentDescription = null, tint = Color.Gray) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Email,
                 imeAction = ImeAction.Next
             ),
             shape = RoundedCornerShape(12.dp),
-            colors = TextFieldDefaults.colors(
+            colors = OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = DarkBackground,
                 unfocusedContainerColor = DarkBackground,
-                focusedIndicatorColor = LimeGreen,
-                unfocusedIndicatorColor = DarkSurface,
+                focusedBorderColor = LimeGreen,
+                unfocusedBorderColor = AccessibleInputBorder,
                 focusedTextColor = Color.White,
-                unfocusedTextColor = Color.White
+                unfocusedTextColor = Color.White,
+                focusedLabelColor = LimeGreen,
+                unfocusedLabelColor = Color.Gray
             ),
             modifier = Modifier.fillMaxWidth()
         )
@@ -277,8 +311,8 @@ fun AuthScreen(
                 password = it
                 viewModel.updatePassword(it)
             },
-            placeholder = { Text(stringResource(R.string.auth_password_placeholder), color = Color.Gray) },
-            leadingIcon = { Icon(Icons.Default.Lock, contentDescription = stringResource(R.string.auth_password_icon_cd), tint = Color.Gray) },
+            label = { Text(stringResource(R.string.auth_password_placeholder), color = Color.Gray) },
+            leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, tint = Color.Gray) },
             trailingIcon = {
                 val icon = if (isPasswordVisible) AppIcons.Visibility else AppIcons.VisibilityOff
                 IconButton(onClick = { isPasswordVisible = !isPasswordVisible }) {
@@ -303,13 +337,15 @@ fun AuthScreen(
                 }
             ),
             shape = RoundedCornerShape(12.dp),
-            colors = TextFieldDefaults.colors(
+            colors = OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = DarkBackground,
                 unfocusedContainerColor = DarkBackground,
-                focusedIndicatorColor = LimeGreen,
-                unfocusedIndicatorColor = DarkSurface,
+                focusedBorderColor = LimeGreen,
+                unfocusedBorderColor = AccessibleInputBorder,
                 focusedTextColor = Color.White,
-                unfocusedTextColor = Color.White
+                unfocusedTextColor = Color.White,
+                focusedLabelColor = LimeGreen,
+                unfocusedLabelColor = Color.Gray
             ),
             modifier = Modifier.fillMaxWidth()
         )
@@ -320,7 +356,9 @@ fun AuthScreen(
                 color = Color(0xFF2B1618),
                 shape = RoundedCornerShape(10.dp),
                 border = BorderStroke(1.dp, Color(0xFFFF6B6B).copy(alpha = 0.55f)),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { liveRegion = LiveRegionMode.Assertive }
             ) {
                 Text(
                     text = errorMsg,
@@ -332,6 +370,7 @@ fun AuthScreen(
             Spacer(modifier = Modifier.height(14.dp))
         } ?: Spacer(modifier = Modifier.height(24.dp))
 
+        val loadingCd = stringResource(R.string.action_loading)
         Button(
             onClick = submitAuth,
             enabled = !state.isSubmitting,
@@ -347,8 +386,10 @@ fun AuthScreen(
         ) {
             if (state.isSubmitting) {
                 CircularProgressIndicator(
-                    color = Color.Black,
-                    modifier = Modifier.size(24.dp),
+                    color = Color.White,
+                    modifier = Modifier
+                        .size(24.dp)
+                        .semantics { contentDescription = loadingCd },
                     strokeWidth = 2.dp
                 )
             } else {
@@ -367,16 +408,20 @@ fun AuthScreen(
                 text = stringResource(if (isLoginMode) R.string.auth_no_account_prefix else R.string.auth_has_account_prefix),
                 color = Color.Gray
             )
-            Spacer(modifier = Modifier.width(4.dp))
-            Text(
-                text = stringResource(if (isLoginMode) R.string.auth_tab_register else R.string.auth_tab_login),
-                color = LimeGreen,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.clickable {
+            TextButton(
+                onClick = {
                     isLoginMode = !isLoginMode
                     viewModel.clearError()
-                }
-            )
+                },
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+            ) {
+                Text(
+                    text = stringResource(if (isLoginMode) R.string.auth_tab_register else R.string.auth_tab_login),
+                    color = LimeGreen,
+                    fontWeight = FontWeight.Bold
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -433,8 +478,13 @@ fun AuthTab(
 ) {
     Column(
         modifier = modifier
-            .clickable { onClick() }
-            .padding(top = 16.dp),
+            .defaultMinSize(minHeight = 48.dp)
+            .selectable(
+                selected = isSelected,
+                role = Role.Tab,
+                onClick = onClick
+            )
+            .padding(top = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
@@ -580,7 +630,7 @@ private fun BirthdayPickerDialog(
                         color = if (selectedLocalDate != null) Color.White else Color(0xFFB5B5BA),
                         fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(start = 24.dp, end = 12.dp, bottom = 12.dp)
                     )
