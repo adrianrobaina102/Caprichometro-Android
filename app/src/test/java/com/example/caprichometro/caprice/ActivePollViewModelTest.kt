@@ -375,7 +375,7 @@ class ActivePollViewModelTest {
             // Si había un voto pendiente offline y la encuesta ya expiró al reintentar, avisa al usuario
             val almostExpired = caprice.copy(
                 id = "cap_soon",
-                timestamp = System.currentTimeMillis() - com.example.caprichometro.domain.model.PollTiming.POLL_DURATION_MILLIS + 180L
+                timestamp = System.currentTimeMillis() - com.example.caprichometro.domain.model.PollTiming.POLL_DURATION_MILLIS + 900L
             )
             coEvery { voteRepo.getUserVote("cap_soon", "voter_1") } returns Result.success(null)
             coEvery { castVoteUseCase.execute(almostExpired, "voter_1", 1, allowChange = false) } returns
@@ -388,7 +388,7 @@ class ActivePollViewModelTest {
             testScheduler.runCurrent()
             assertThat(vm.state.value.pendingVoteRetry).isNotNull()
 
-            Thread.sleep(250)
+            Thread.sleep(950)
             vm.retryPendingVoteIfAny()
 
             assertThat(vm.state.value.pendingVoteRetry).isNull()

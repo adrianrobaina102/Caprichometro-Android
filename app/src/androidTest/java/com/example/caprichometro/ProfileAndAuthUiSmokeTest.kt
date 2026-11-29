@@ -5,7 +5,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -100,6 +107,11 @@ class ProfileAndAuthUiSmokeTest {
         }
 
         composeTestRule.onNodeWithText("75%").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription(
+            targetContext.getString(R.string.profile_stats_donut_cd, 75, 3)
+        ).assertIsDisplayed()
+        composeTestRule.onNodeWithText(targetContext.getString(R.string.profile_stats_categories_title))
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
         composeTestRule.onNodeWithText(targetContext.getString(R.string.profile_stats_listened_title)).assertIsDisplayed()
         composeTestRule.onNodeWithText(targetContext.getString(R.string.profile_stats_listened_subtitle)).assertIsDisplayed()
         composeTestRule.onNodeWithText(targetContext.resources.getQuantityString(R.plurals.profile_stats_listened_detail, 4, 3, 4)).assertIsDisplayed()
@@ -343,14 +355,25 @@ class ProfileAndAuthUiSmokeTest {
             }
         }
 
-        composeTestRule.onNodeWithText(targetContext.getString(R.string.home_tab_general)).performClick()
+        composeTestRule.onNodeWithText(targetContext.getString(R.string.home_tab_friends))
+            .assertIsSelected()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
+        composeTestRule.onNodeWithText(targetContext.getString(R.string.home_tab_general))
+            .assertIsNotSelected()
+            .performClick()
         assertEquals(HomeFeedTab.GENERAL, selectedTab)
+        composeTestRule.onNodeWithText(targetContext.getString(R.string.home_tab_general))
+            .assertIsSelected()
+        composeTestRule.onNodeWithText(targetContext.getString(R.string.home_tab_friends))
+            .assertIsNotSelected()
 
         composeTestRule.onNodeWithText(targetContext.getString(R.string.home_location_banner_text)).assertIsDisplayed()
         composeTestRule.onNodeWithText(targetContext.getString(R.string.home_location_banner_activate)).performClick()
         assertTrue(allowClicked)
 
-        composeTestRule.onNodeWithContentDescription(targetContext.getString(R.string.home_location_banner_dismiss_cd)).performClick()
+        composeTestRule.onNodeWithContentDescription(targetContext.getString(R.string.home_location_banner_dismiss_cd))
+            .assertHasClickAction()
+            .performClick()
         assertTrue(dismissed)
     }
 }
