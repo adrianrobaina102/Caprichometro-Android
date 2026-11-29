@@ -12,6 +12,7 @@ import com.example.caprichometro.domain.model.Caprice
 import com.example.caprichometro.domain.model.CapriceCacheControl
 import com.example.caprichometro.domain.model.CapriceFeedItem
 import com.example.caprichometro.domain.model.DeviceLocationException
+import com.example.caprichometro.domain.model.LocationCacheControl
 import com.example.caprichometro.domain.model.NearbyCellGrid
 import com.example.caprichometro.domain.model.ProfileCacheControl
 import com.example.caprichometro.domain.model.ProgressiveFeedBatch
@@ -80,7 +81,8 @@ class HomeFeedViewModel(
     private val capriceCacheControl: CapriceCacheControl? = null,
     private val userProfileRepository: UserProfileRepository? = null,
     private val getFeedPollResultUseCase: GetFeedPollResultUseCase? = null,
-    private val capriceMediaRepository: CapriceMediaRepository? = null
+    private val capriceMediaRepository: CapriceMediaRepository? = null,
+    private val locationCacheControl: LocationCacheControl? = null
 ) : ViewModel() {
 
     companion object {
@@ -326,6 +328,7 @@ class HomeFeedViewModel(
             if (isManualRefresh) {
                 profileCacheControl?.invalidateAll()
                 capriceCacheControl?.invalidateAll()
+                locationCacheControl?.invalidateAll()
             }
 
             var loggedFirstServerBatch = false
@@ -527,6 +530,7 @@ class HomeFeedViewModel(
             if (isManualRefresh) {
                 profileCacheControl?.invalidateAll()
                 capriceCacheControl?.invalidateAll()
+                locationCacheControl?.invalidateAll()
             }
 
             var loggedFirstServerBatch = false

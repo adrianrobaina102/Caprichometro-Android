@@ -1074,4 +1074,31 @@ class CapriceViewModelNearbyTest {
         assertThat(vm.state.value.feedItems).hasSize(40)
         assertThat(vm.state.value.totalFriendsFeedCount).isEqualTo(45)
     }
+
+    @Test
+    fun `loadNearbyFeed con isManualRefresh invalida la cache de ubicacion antes de consultar`() = runTest(testDispatcher) {
+        val locationCacheControl: com.example.caprichometro.domain.model.LocationCacheControl = mockk(relaxed = true)
+        every { locationRepository.hasLocationPermission() } returns true
+        every {
+            getNearbyCapricesUseCase.observeProgressiveFeed("user_1", includeCache = false, initialBatchSize = 5, pageSize = 20)
+        } returns flowOf(
+            ProgressiveFeedBatch(items = emptyList(), isFromCache = false, isComplete = true, totalAvailableCount = 0)
+        )
+
+        val vm = HomeFeedViewModel(
+            getCapricesUseCase = getCapricesUseCase,
+            profileCacheControl = profileCacheControl,
+            capriceCacheControl = capriceCacheControl,
+            getNearbyCapricesUseCase = getNearbyCapricesUseCase,
+            locationRepository = locationRepository,
+            currentUserIdProvider = { currentUid },
+            ioDispatcher = testDispatcher,
+            locationCacheControl = locationCacheControl
+        )
+
+        vm.loadNearbyFeed(isManualRefresh = true)
+        advanceUntilIdle()
+
+        verify(exactly = 1) { locationCacheControl.invalidateAll() }
+    }
 }

@@ -13,6 +13,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
 import com.example.caprichometro.domain.model.ApproximateLocation
 import com.example.caprichometro.domain.model.DeviceLocationException
+import com.example.caprichometro.domain.model.LocationCacheControl
 import com.example.caprichometro.domain.repository.DeviceLocationRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -29,7 +30,7 @@ import kotlin.coroutines.resume
 class AndroidLocationRepository(
     private val context: Context,
     private val clockMillis: () -> Long = { System.currentTimeMillis() }
-) : DeviceLocationRepository {
+) : DeviceLocationRepository, LocationCacheControl {
 
     companion object {
         // Para celdas aproximadas de ~5.5 km una lectura reciente de 10 minutos evita esperas de GPS en General y Amigos
@@ -51,8 +52,16 @@ class AndroidLocationRepository(
     @Volatile
     private var memoryCachedLocation: MemoryCachedLocation? = null
 
+    @Volatile
+    private var forceFreshOnNextRequest: Boolean = false
+
     fun clearCache() {
+        invalidateAll()
+    }
+
+    override fun invalidateAll() {
         memoryCachedLocation = null
+        forceFreshOnNextRequest = true
     }
 
     override fun hasLocationPermission(): Boolean {
@@ -66,12 +75,16 @@ class AndroidLocationRepository(
     override suspend fun currentApproximateLocation(): Result<ApproximateLocation> {
         if (!hasLocationPermission()) {
             memoryCachedLocation = null
+            forceFreshOnNextRequest = false
             return Result.failure(DeviceLocationException.PermissionDenied())
         }
 
-        val now = clockMillis()
-        memoryCachedLocation?.takeIf { (now - it.cachedAtMillis) in 0L..it.ttlMillis }?.let { cached ->
-            return Result.success(cached.location)
+        val bypassSystemCache = forceFreshOnNextRequest
+        if (!bypassSystemCache) {
+            val now = clockMillis()
+            memoryCachedLocation?.takeIf { (now - it.cachedAtMillis) in 0L..it.ttlMillis }?.let { cached ->
+                return Result.success(cached.location)
+            }
         }
 
         val locationManager = appContext.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
@@ -86,25 +99,31 @@ class AndroidLocationRepository(
             return Result.failure(DeviceLocationException.LocationServicesDisabled())
         }
 
-        findCachedLocation(locationManager, checkFreshness = true)?.let { cached ->
-            memoryCachedLocation = MemoryCachedLocation(cached, clockMillis(), MAX_CACHED_LOCATION_AGE_MS)
-            return Result.success(cached)
+        if (!bypassSystemCache) {
+            findCachedLocation(locationManager, checkFreshness = true)?.let { cached ->
+                memoryCachedLocation = MemoryCachedLocation(cached, clockMillis(), MAX_CACHED_LOCATION_AGE_MS)
+                return Result.success(cached)
+            }
         }
 
         return requestMutex.withLock {
             try {
-                val lockNow = clockMillis()
-                memoryCachedLocation?.takeIf { (lockNow - it.cachedAtMillis) in 0L..it.ttlMillis }?.let { cached ->
-                    return@withLock Result.success(cached.location)
-                }
+                val lockBypassSystemCache = forceFreshOnNextRequest
+                if (!lockBypassSystemCache) {
+                    val lockNow = clockMillis()
+                    memoryCachedLocation?.takeIf { (lockNow - it.cachedAtMillis) in 0L..it.ttlMillis }?.let { cached ->
+                        return@withLock Result.success(cached.location)
+                    }
 
-                findCachedLocation(locationManager, checkFreshness = true)?.let { cached ->
-                    memoryCachedLocation = MemoryCachedLocation(cached, clockMillis(), MAX_CACHED_LOCATION_AGE_MS)
-                    return@withLock Result.success(cached)
+                    findCachedLocation(locationManager, checkFreshness = true)?.let { cached ->
+                        memoryCachedLocation = MemoryCachedLocation(cached, clockMillis(), MAX_CACHED_LOCATION_AGE_MS)
+                        return@withLock Result.success(cached)
+                    }
                 }
 
                 val fallbackCached = findCachedLocation(locationManager, checkFreshness = false)
                 val firstFresh = fetchFirstAvailableLocation(locationManager, providers)
+                forceFreshOnNextRequest = false
                 if (firstFresh != null) {
                     memoryCachedLocation = MemoryCachedLocation(firstFresh, clockMillis(), MAX_CACHED_LOCATION_AGE_MS)
                     return@withLock Result.success(firstFresh)
@@ -159,7 +178,6 @@ class AndroidLocationRepository(
             candidates.add(LocationManager.FUSED_PROVIDER)
         }
         candidates.add(LocationManager.NETWORK_PROVIDER)
-        candidates.add(LocationManager.PASSIVE_PROVIDER)
         // Solo con ACCESS_COARSE_LOCATION el sistema degrada/ofusca cualquier lectura GNSS antes de entregarla
         candidates.add(LocationManager.GPS_PROVIDER)
 

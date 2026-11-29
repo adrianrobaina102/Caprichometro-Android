@@ -3,6 +3,7 @@ package com.example.caprichometro.infrastructure.factory
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import com.example.caprichometro.domain.model.LocationCacheControl
 import com.example.caprichometro.application.usecase.caprice.GetApproximatePlaceNameUseCase
 import com.example.caprichometro.application.usecase.caprice.GetCapricesUseCase
 import com.example.caprichometro.application.usecase.voting.GetFeedPollResultUseCase
@@ -107,7 +108,8 @@ class ViewModelFactory(context: Context? = null) : ViewModelProvider.Factory {
             locationRepository = locationRepository,
             userProfileRepository = userProfileRepository,
             getFeedPollResultUseCase = GetFeedPollResultUseCase(voteRepository, userProfileRepository),
-            capriceMediaRepository = capriceMediaRepository
+            capriceMediaRepository = capriceMediaRepository,
+            locationCacheControl = locationRepository as? LocationCacheControl
         )
     }
 
