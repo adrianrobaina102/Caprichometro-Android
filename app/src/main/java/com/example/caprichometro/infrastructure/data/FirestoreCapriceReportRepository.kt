@@ -50,7 +50,8 @@ class FirestoreCapriceReportRepository(
             batch.set(
                 capriceReportRef,
                 mapOf(
-                    "reporterId" to reporterId,
+                    "capriceId" to capriceId,
+                    "reporterUserId" to reporterId,
                     "capriceOwnerUserId" to capriceOwnerUserId,
                     "reason" to reason.wireValue,
                     "details" to details,
