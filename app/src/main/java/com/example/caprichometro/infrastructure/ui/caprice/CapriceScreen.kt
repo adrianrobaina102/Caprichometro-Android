@@ -1,6 +1,7 @@
 package com.example.caprichometro.infrastructure.ui.caprice
 
 import com.example.caprichometro.domain.model.Caprice
+import com.example.caprichometro.domain.model.CapriceCategory
 
 import android.content.Context
 import android.content.Intent
@@ -15,6 +16,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -102,10 +104,34 @@ fun CapriceScreen(
     val defaultCompraB = stringResource(R.string.create_default_compra_b)
     val defaultPlanA = stringResource(R.string.create_default_plan_a)
     val defaultPlanB = stringResource(R.string.create_default_plan_b)
-    val compraDefaults = remember(defaultCompraA, defaultCompraB) { defaultCompraA to defaultCompraB }
-    val planDefaults = remember(defaultPlanA, defaultPlanB) { defaultPlanA to defaultPlanB }
+    val defaultRopaA = stringResource(R.string.create_default_ropa_a)
+    val defaultRopaB = stringResource(R.string.create_default_ropa_b)
+    val defaultTechA = stringResource(R.string.create_default_tecnologia_a)
+    val defaultTechB = stringResource(R.string.create_default_tecnologia_b)
+    val defaultComidaA = stringResource(R.string.create_default_comida_a)
+    val defaultComidaB = stringResource(R.string.create_default_comida_b)
+    val defaultViajesA = stringResource(R.string.create_default_viajes_a)
+    val defaultViajesB = stringResource(R.string.create_default_viajes_b)
+    val defaultOtroA = stringResource(R.string.create_default_otro_a)
+    val defaultOtroB = stringResource(R.string.create_default_otro_b)
+    val defaultsByCategory = remember(
+        defaultCompraA, defaultCompraB, defaultPlanA, defaultPlanB,
+        defaultRopaA, defaultRopaB, defaultTechA, defaultTechB,
+        defaultComidaA, defaultComidaB, defaultViajesA, defaultViajesB,
+        defaultOtroA, defaultOtroB
+    ) {
+        mapOf(
+            CapriceCategory.COMPRA to (defaultCompraA to defaultCompraB),
+            CapriceCategory.PLAN to (defaultPlanA to defaultPlanB),
+            CapriceCategory.ROPA to (defaultRopaA to defaultRopaB),
+            CapriceCategory.TECNOLOGIA to (defaultTechA to defaultTechB),
+            CapriceCategory.COMIDA to (defaultComidaA to defaultComidaB),
+            CapriceCategory.VIAJES to (defaultViajesA to defaultViajesB),
+            CapriceCategory.OTRO to (defaultOtroA to defaultOtroB)
+        )
+    }
 
-    var isCompraType by remember { mutableStateOf(true) }
+    var selectedCategory by remember { mutableStateOf(CapriceCategory.COMPRA) }
     var questionText by remember { mutableStateOf("") }
     var answer1 by remember { mutableStateOf(defaultCompraA) }
     var answer2 by remember { mutableStateOf(defaultCompraB) }
@@ -300,7 +326,7 @@ fun CapriceScreen(
                 if (parsedPriceResult.isFailure) {
                     Toast.makeText(context, priceErrorText, Toast.LENGTH_SHORT).show()
                 } else {
-                    val typeString = if (isCompraType) "Compra" else "Plan"
+                    val typeString = selectedCategory.firestoreValue
                     saveErrorMessage = null
                     isSubmitting = true
                     coroutineScope.launch {
@@ -347,7 +373,7 @@ fun CapriceScreen(
                         if (saveResult.isSuccess) {
                             val createdCaprice = saveResult.getOrNull()
                             createdCaprice?.let(onCapriceCreated)
-                            isCompraType = true
+                            selectedCategory = CapriceCategory.COMPRA
                             selectAllFriends = true
                             customSelectedFriendIds = emptySet()
                             questionText = ""
@@ -482,12 +508,6 @@ fun CapriceScreen(
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
                     }
                 }
             }
@@ -514,67 +534,48 @@ fun CapriceScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
                     .selectableGroup(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Button(
-                    onClick = {
-                        val (nextA, nextB) = viewModel.selectType(
-                            previousIsCompra = isCompraType,
-                            nextIsCompra = true,
-                            currentAnswer1 = answer1,
-                            currentAnswer2 = answer2,
-                            compraDefaults = compraDefaults,
-                            planDefaults = planDefaults
-                        )
-                        isCompraType = true
-                        answer1 = nextA
-                        answer2 = nextB
-                    },
-                    modifier = Modifier
-                        .weight(1f)
-                        .defaultMinSize(minHeight = 48.dp)
-                        .semantics {
-                            role = Role.RadioButton
-                            selected = isCompraType
+                CapriceCategory.entries.forEach { category ->
+                    val isSelected = selectedCategory == category
+                    val labelRes = when (category) {
+                        CapriceCategory.COMPRA -> R.string.create_type_compra_chip
+                        CapriceCategory.PLAN -> R.string.create_type_plan_chip
+                        CapriceCategory.ROPA -> R.string.type_ropa
+                        CapriceCategory.TECNOLOGIA -> R.string.type_tecnologia
+                        CapriceCategory.COMIDA -> R.string.type_comida
+                        CapriceCategory.VIAJES -> R.string.type_viajes
+                        CapriceCategory.OTRO -> R.string.type_otro
+                    }
+                    Button(
+                        onClick = {
+                            val (nextA, nextB) = viewModel.selectCategory(
+                                previousCategory = selectedCategory,
+                                nextCategory = category,
+                                currentAnswer1 = answer1,
+                                currentAnswer2 = answer2,
+                                defaultsByCategory = defaultsByCategory
+                            )
+                            selectedCategory = category
+                            answer1 = nextA
+                            answer2 = nextB
                         },
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isCompraType) LimeGreen else DarkSurface,
-                        contentColor = if (isCompraType) Color.Black else Color.White
-                    )
-                ) {
-                    Text(text = stringResource(R.string.create_type_compra_chip), fontWeight = FontWeight.Bold)
-                }
-
-                Button(
-                    onClick = {
-                        val (nextA, nextB) = viewModel.selectType(
-                            previousIsCompra = isCompraType,
-                            nextIsCompra = false,
-                            currentAnswer1 = answer1,
-                            currentAnswer2 = answer2,
-                            compraDefaults = compraDefaults,
-                            planDefaults = planDefaults
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 48.dp)
+                            .semantics {
+                                role = Role.RadioButton
+                                selected = isSelected
+                            },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (isSelected) LimeGreen else DarkSurface,
+                            contentColor = if (isSelected) Color.Black else Color.White
                         )
-                        isCompraType = false
-                        answer1 = nextA
-                        answer2 = nextB
-                    },
-                    modifier = Modifier
-                        .weight(1f)
-                        .defaultMinSize(minHeight = 48.dp)
-                        .semantics {
-                            role = Role.RadioButton
-                            selected = !isCompraType
-                        },
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (!isCompraType) LimeGreen else DarkSurface,
-                        contentColor = if (!isCompraType) Color.Black else Color.White
-                    )
-                ) {
-                    Text(text = stringResource(R.string.create_type_plan_chip), fontWeight = FontWeight.Bold)
+                    ) {
+                        Text(text = stringResource(labelRes), fontWeight = FontWeight.Bold)
+                    }
                 }
             }
 
@@ -603,10 +604,17 @@ fun CapriceScreen(
                 value = questionText,
                 onValueChange = { questionText = it },
                 placeholder = {
+                    val questionPlaceholderRes = when (selectedCategory) {
+                        CapriceCategory.COMPRA -> R.string.create_question_placeholder
+                        CapriceCategory.PLAN -> R.string.create_question_placeholder_plan
+                        CapriceCategory.ROPA -> R.string.create_question_placeholder_ropa
+                        CapriceCategory.TECNOLOGIA -> R.string.create_question_placeholder_tecnologia
+                        CapriceCategory.COMIDA -> R.string.create_question_placeholder_comida
+                        CapriceCategory.VIAJES -> R.string.create_question_placeholder_viajes
+                        CapriceCategory.OTRO -> R.string.create_question_placeholder_otro
+                    }
                     Text(
-                        text = stringResource(
-                            if (isCompraType) R.string.create_question_placeholder else R.string.create_question_placeholder_plan
-                        ),
+                        text = stringResource(questionPlaceholderRes),
                         color = TextGray
                     )
                 },
@@ -647,9 +655,7 @@ fun CapriceScreen(
                 onValueChange = { answer1 = it },
                 placeholder = {
                     Text(
-                        text = stringResource(
-                            if (isCompraType) R.string.create_option_a_placeholder else R.string.create_option_a_placeholder_plan
-                        ),
+                        text = defaultsByCategory[selectedCategory]?.first ?: defaultCompraA,
                         color = TextGray
                     )
                 },
@@ -691,9 +697,7 @@ fun CapriceScreen(
                 onValueChange = { answer2 = it },
                 placeholder = {
                     Text(
-                        text = stringResource(
-                            if (isCompraType) R.string.create_option_b_placeholder else R.string.create_option_b_placeholder_plan
-                        ),
+                        text = defaultsByCategory[selectedCategory]?.second ?: defaultCompraB,
                         color = TextGray
                     )
                 },

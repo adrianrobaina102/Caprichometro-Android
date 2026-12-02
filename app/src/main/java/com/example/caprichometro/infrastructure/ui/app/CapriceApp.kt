@@ -53,6 +53,8 @@ import androidx.lifecycle.LifecycleOwner
 import com.example.caprichometro.R
 import com.example.caprichometro.application.usecase.notification.GetNotificationCapriceUseCase
 import com.example.caprichometro.application.usecase.notification.NotifyFriendCapriceUseCase
+import com.example.caprichometro.application.usecase.comment.ObserveOwnCapriceCommentNotificationsUseCase
+import com.example.caprichometro.infrastructure.notification.PollNotificationHelper
 import com.example.caprichometro.application.usecase.notification.ObserveFriendCapricesUseCase
 import com.example.caprichometro.domain.model.Caprice
 import com.example.caprichometro.domain.model.CapriceFeedItem
@@ -96,6 +98,7 @@ fun CapriceApp(
     observeFriendCapricesUseCase: ObserveFriendCapricesUseCase,
     notifyFriendCapriceUseCase: NotifyFriendCapriceUseCase,
     getNotificationCapriceUseCase: GetNotificationCapriceUseCase,
+    observeOwnCapriceCommentNotificationsUseCase: ObserveOwnCapriceCommentNotificationsUseCase? = null,
     onClearSessionCaches: () -> Unit = {},
     pendingIntent: Intent? = null,
     onClearPendingIntent: () -> Unit = {}
@@ -118,6 +121,32 @@ fun CapriceApp(
     val ownUserProfile = profileState.profile?.takeIf { it.uid == currentUserId }
         ?: friendshipState.currentUserProfile?.takeIf { it.uid == currentUserId }
 
+    val blockAuthorAction: suspend (String) -> Result<Unit> = { targetUserId ->
+        if (currentUserId.isNotBlank() && targetUserId.isNotBlank()) {
+            friendshipViewModel.blockUser(currentUserId, targetUserId) {
+                homeFeedViewModel.onUserBlocked(targetUserId)
+            }
+        }
+        Result.success(Unit)
+    }
+
+    val context = LocalContext.current
+
+    LaunchedEffect(authState.isAuthSuccessful, currentUserId, observeOwnCapriceCommentNotificationsUseCase) {
+        val useCase = observeOwnCapriceCommentNotificationsUseCase ?: return@LaunchedEffect
+        if (!authState.isAuthSuccessful || currentUserId.isBlank()) return@LaunchedEffect
+        useCase.observeNewComments(currentUserId).collect { comment ->
+            PollNotificationHelper.showCapriceCommentNotification(
+                context = context,
+                recipientUserId = currentUserId,
+                capriceId = comment.capriceId,
+                commentId = comment.id,
+                commenterUsername = comment.username,
+                commentText = comment.text
+            )
+        }
+    }
+
     LaunchedEffect(currentUserId, friendshipState.hasLoadedFriends, friendshipState.friends) {
         homeFeedViewModel.updateSessionFriends(
             if (currentUserId.isNotBlank() && friendshipState.hasLoadedFriends) {
@@ -128,7 +157,6 @@ fun CapriceApp(
         )
     }
 
-    val context = LocalContext.current
     val connectivityMonitor = remember(context) { NetworkConnectivityMonitor(context) }
     DisposableEffect(connectivityMonitor) {
         onDispose { connectivityMonitor.unregister() }
@@ -368,6 +396,7 @@ fun CapriceApp(
                                     },
                                     ownUserProfile = ownUserProfile,
                                     pendingFriendRequestsCount = friendshipState.incomingRequests.size,
+                                    onBlockAuthor = { author -> blockAuthorAction(author.uid) },
                                     onOwnAvatarClick = {
                                         val activeOwnCaprice = capriceState.latestCaprices.firstOrNull {
                                             !PollTiming.isPollExpired(it.timestamp)
@@ -415,7 +444,24 @@ fun CapriceApp(
                                             { selectedPublicAuthor = author }
                                         },
                                         canOpenAuthorProfileOverride = canOpenProfile,
-                                        approximateDistanceMeters = item.approximateDistanceMeters
+                                        approximateDistanceMeters = item.approximateDistanceMeters,
+                                        currentUsername = ownUserProfile?.username.orEmpty(),
+                                        onCapriceDeleted = { deletedId ->
+                                            homeFeedViewModel.removeCapriceLocally(deletedId)
+                                            profileViewModel.removeCapriceLocally(deletedId)
+                                            selectedFeedItem = null
+                                            selectedProfileCaprice = null
+                                        },
+                                        onCapriceUpdated = { updated ->
+                                            homeFeedViewModel.updateCapriceLocally(updated)
+                                            profileViewModel.updateCapriceLocally(updated)
+                                            selectedFeedItem = item.copy(caprice = updated)
+                                        },
+                                        onCapriceReported = { reportedId ->
+                                            homeFeedViewModel.removeCapriceLocally(reportedId)
+                                            selectedFeedItem = null
+                                        },
+                                        onBlockAuthor = blockAuthorAction
                                     )
                                 }
                             }
@@ -474,7 +520,25 @@ fun CapriceApp(
                                         selectedFeedItem?.approximateDistanceMeters
                                     } else {
                                         null
-                                    }
+                                    },
+                                    currentUsername = ownUserProfile?.username.orEmpty(),
+                                    onCapriceDeleted = { deletedId ->
+                                        homeFeedViewModel.removeCapriceLocally(deletedId)
+                                        profileViewModel.removeCapriceLocally(deletedId)
+                                        selectedProfileCaprice = null
+                                        selectedFeedItem = null
+                                    },
+                                    onCapriceUpdated = { updated ->
+                                        homeFeedViewModel.updateCapriceLocally(updated)
+                                        profileViewModel.updateCapriceLocally(updated)
+                                        selectedProfileCaprice = updated
+                                    },
+                                    onCapriceReported = { reportedId ->
+                                        homeFeedViewModel.removeCapriceLocally(reportedId)
+                                        selectedProfileCaprice = null
+                                        selectedFeedItem = null
+                                    },
+                                    onBlockAuthor = blockAuthorAction
                                 )
                             }
                             AppRoute.Result -> {
@@ -525,7 +589,20 @@ fun CapriceApp(
                                         selectedFeedItem?.approximateDistanceMeters
                                     } else {
                                         null
-                                    }
+                                    },
+                                    currentUsername = ownUserProfile?.username.orEmpty(),
+                                    onCapriceDeleted = { deletedId ->
+                                        homeFeedViewModel.removeCapriceLocally(deletedId)
+                                        profileViewModel.removeCapriceLocally(deletedId)
+                                        selectedProfileCaprice = null
+                                        selectedFeedItem = null
+                                    },
+                                    onCapriceReported = { reportedId ->
+                                        homeFeedViewModel.removeCapriceLocally(reportedId)
+                                        selectedProfileCaprice = null
+                                        selectedFeedItem = null
+                                    },
+                                    onBlockAuthor = blockAuthorAction
                                 )
                             }
                             AppRoute.AddFriend -> {

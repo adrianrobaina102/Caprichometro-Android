@@ -254,4 +254,50 @@ object PollNotificationHelper {
         } catch (_: SecurityException) {
         }
     }
+
+    fun showCapriceCommentNotification(
+        context: Context,
+        recipientUserId: String,
+        capriceId: String,
+        commentId: String,
+        commenterUsername: String,
+        commentText: String
+    ) {
+        if (capriceId.isBlank() || commentText.isBlank()) return
+        createNotificationChannel(context)
+
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(EXTRA_NAVIGATE_TO, "active_poll")
+            putExtra(EXTRA_CAPRICE_ID, capriceId)
+            putExtra(EXTRA_CAPRICE_QUESTION, commentText)
+            putExtra(EXTRA_RECIPIENT_USER_ID, recipientUserId)
+            data = "caprichometro://caprice/$capriceId".toUri()
+        }
+
+        val requestCode = "comment_${capriceId}_$commentId".hashCode()
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            requestCode,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val title = context.getString(R.string.notif_comment_title, commenterUsername)
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_caprichometro_logo)
+            .setContentTitle(title)
+            .setContentText(commentText)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(commentText))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_SOCIAL)
+            .setAutoCancel(true)
+            .setContentIntent(pendingIntent)
+            .build()
+
+        try {
+            NotificationManagerCompat.from(context).notify(requestCode, notification)
+        } catch (_: SecurityException) {
+        }
+    }
 }

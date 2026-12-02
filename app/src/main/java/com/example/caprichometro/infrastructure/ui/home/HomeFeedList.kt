@@ -47,6 +47,7 @@ import coil.compose.AsyncImage
 import com.example.caprichometro.R
 import com.example.caprichometro.application.usecase.voting.FeedPollResult
 import kotlin.math.roundToInt
+import com.example.caprichometro.domain.model.CapriceComment
 import com.example.caprichometro.domain.model.CapriceFeedItem
 import com.example.caprichometro.domain.model.NearbyCellGrid
 import com.example.caprichometro.domain.model.PollTiming
@@ -72,7 +73,15 @@ internal fun FeedItemsList(
     onNavigateToUserProfile: (String) -> Unit,
     onOpenNonFriendProfile: (UserProfile) -> Unit,
     onImageClick: (String) -> Unit,
-    listState: androidx.compose.foundation.lazy.LazyListState = rememberLazyListState()
+    listState: androidx.compose.foundation.lazy.LazyListState = rememberLazyListState(),
+    liveCommentsMode: Boolean = false,
+    latestComments: Map<String, CapriceComment?> = emptyMap(),
+    onRequestLatestComment: (String) -> Unit = {},
+    observeComments: ((String) -> kotlinx.coroutines.flow.Flow<List<CapriceComment>>)? = null,
+    currentUserId: String = "",
+    onAddComment: (suspend (CapriceFeedItem, String) -> Result<CapriceComment>)? = null,
+    onDeleteComment: (suspend (String, String) -> Result<Unit>)? = null,
+    onReportClick: ((CapriceFeedItem) -> Unit)? = null
 ) {
     val sections = remember(items) { splitByDistanceRadius(items) }
     val showPaginationFooter = !isBackgroundSyncing &&
@@ -101,7 +110,13 @@ internal fun FeedItemsList(
                 onNavigateToUserProfile = onNavigateToUserProfile,
                 onOpenNonFriendProfile = onOpenNonFriendProfile,
                 onImageClick = onImageClick,
-                onCommentsClick = { selectedCommentItem = item }
+                onCommentsClick = { selectedCommentItem = item },
+                liveCommentsMode = liveCommentsMode,
+                latestComment = latestComments[item.caprice.id],
+                onRequestLatestComment = onRequestLatestComment,
+                onReportClick = if (onReportClick != null && item.caprice.userId != currentUserId) {
+                    { onReportClick(item) }
+                } else null
             )
         }
 
@@ -124,7 +139,13 @@ internal fun FeedItemsList(
                     onNavigateToUserProfile = onNavigateToUserProfile,
                     onOpenNonFriendProfile = onOpenNonFriendProfile,
                     onImageClick = onImageClick,
-                    onCommentsClick = { selectedCommentItem = item }
+                    onCommentsClick = { selectedCommentItem = item },
+                    liveCommentsMode = liveCommentsMode,
+                    latestComment = latestComments[item.caprice.id],
+                    onRequestLatestComment = onRequestLatestComment,
+                    onReportClick = if (onReportClick != null && item.caprice.userId != currentUserId) {
+                        { onReportClick(item) }
+                    } else null
                 )
             }
         }
@@ -144,7 +165,15 @@ internal fun FeedItemsList(
     selectedCommentItem?.let { commentItem ->
         FeedCommentsPreviewSheet(
             item = commentItem,
-            onDismiss = { selectedCommentItem = null }
+            onDismiss = { selectedCommentItem = null },
+            observeComments = observeComments,
+            currentUserId = currentUserId,
+            onAddComment = onAddComment?.let { addFn ->
+                { text -> addFn(commentItem, text) }
+            },
+            onDeleteComment = onDeleteComment?.let { delFn ->
+                { commentId -> delFn(commentItem.caprice.id, commentId) }
+            }
         )
     }
 }

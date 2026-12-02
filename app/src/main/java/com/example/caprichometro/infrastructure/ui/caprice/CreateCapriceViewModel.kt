@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.caprichometro.application.usecase.caprice.SaveCapriceUseCase
 import com.example.caprichometro.application.usecase.caprice.UploadCapriceImageUseCase
 import com.example.caprichometro.domain.model.Caprice
+import com.example.caprichometro.domain.model.CapriceCategory
 import com.example.caprichometro.domain.model.DeviceLocationException
 import com.example.caprichometro.domain.model.NearbyCellGrid
 import com.example.caprichometro.domain.repository.DeviceLocationRepository
@@ -77,6 +78,25 @@ class CreateCapriceViewModel(
         val prevDefaults = if (previousIsCompra) compraDefaults else planDefaults
         val nextDefaults = if (nextIsCompra) compraDefaults else planDefaults
         return if (currentAnswer1 == prevDefaults.first && currentAnswer2 == prevDefaults.second) {
+            nextDefaults
+        } else {
+            currentAnswer1 to currentAnswer2
+        }
+    }
+
+    fun selectCategory(
+        previousCategory: CapriceCategory,
+        nextCategory: CapriceCategory,
+        currentAnswer1: String,
+        currentAnswer2: String,
+        defaultsByCategory: Map<CapriceCategory, Pair<String, String>>
+    ): Pair<String, String> {
+        if (previousCategory == nextCategory) return currentAnswer1 to currentAnswer2
+        val prevDefaults = defaultsByCategory[previousCategory]
+        val nextDefaults = defaultsByCategory[nextCategory]
+        return if (prevDefaults != null && nextDefaults != null &&
+            currentAnswer1 == prevDefaults.first && currentAnswer2 == prevDefaults.second
+        ) {
             nextDefaults
         } else {
             currentAnswer1 to currentAnswer2

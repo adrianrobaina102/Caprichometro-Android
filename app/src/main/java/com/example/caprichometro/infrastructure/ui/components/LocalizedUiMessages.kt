@@ -131,7 +131,12 @@ internal object UiErrorTranslator {
         "No se pudo guardar tu decisión final" to R.string.err_vote_final_decision_failed,
         "Solo el autor puede confirmar la decisión final" to R.string.err_vote_only_author_decision,
         "La decisión final debe ser 1 o 2" to R.string.err_vote_invalid_final_decision,
-        "Espera a que termine la votación para confirmar tu decisión" to R.string.err_vote_wait_until_closed
+        "Espera a que termine la votación para confirmar tu decisión" to R.string.err_vote_wait_until_closed,
+        "No puedes editar el capricho porque ya tiene votos" to R.string.err_caprice_edit_has_votes,
+        "Solo el autor puede editar este capricho" to R.string.err_caprice_edit_not_author,
+        "No puedes denunciar tu propio capricho" to R.string.err_caprice_report_own,
+        "El comentario no puede estar vacío" to R.string.err_comment_empty,
+        "El comentario no puede superar 200 caracteres" to R.string.err_comment_too_long
     )
 
     private val minAgeRegex = Regex("^Debes tener al menos (\\d+) años para registrarte$")

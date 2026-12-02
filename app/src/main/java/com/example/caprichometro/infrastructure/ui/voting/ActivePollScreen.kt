@@ -16,6 +16,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -23,6 +24,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,13 +54,18 @@ import com.example.caprichometro.domain.model.PollTiming
 import com.example.caprichometro.infrastructure.notification.PollNotificationHelper
 import com.example.caprichometro.infrastructure.notification.PollNotificationScheduler
 import com.example.caprichometro.infrastructure.util.ImageModelHelper
+import com.example.caprichometro.infrastructure.ui.components.BlockAuthorAfterReportDialog
+import com.example.caprichometro.infrastructure.ui.components.CapriceReportModal
+import com.example.caprichometro.infrastructure.ui.components.EditCapriceSheet
 import com.example.caprichometro.infrastructure.ui.components.FullScreenImageViewer
 import com.example.caprichometro.infrastructure.ui.components.PollVotersButton
 import com.example.caprichometro.infrastructure.ui.components.PollVotersSheet
 import com.example.caprichometro.infrastructure.ui.components.UserAvatar
 import com.example.caprichometro.infrastructure.ui.components.localizedUiMessage
+import com.example.caprichometro.infrastructure.ui.home.CapriceCommentsModalSheet
 import androidx.compose.material.icons.filled.Search
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import android.widget.Toast
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -84,9 +91,15 @@ fun ActivePollScreen(
     canOpenAuthorProfileOverride: Boolean = true,
     approximateDistanceMeters: Double? = null,
     authorLocationCell: String? = null,
-    onOpenPublicAuthorInfo: (() -> Unit)? = null
+    onOpenPublicAuthorInfo: (() -> Unit)? = null,
+    currentUsername: String = "",
+    onCapriceDeleted: (String) -> Unit = {},
+    onCapriceUpdated: (Caprice) -> Unit = {},
+    onCapriceReported: (String) -> Unit = {},
+    onBlockAuthor: (suspend (String) -> Result<Unit>)? = null
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val isFriendPoll = when {
         caprice != null && currentUserId.isNotBlank() -> caprice.userId != currentUserId
         else -> !authorUsername.isNullOrBlank()
@@ -107,6 +120,17 @@ fun ActivePollScreen(
 
     val rawVmState by viewModel?.state?.collectAsState() ?: remember { mutableStateOf(null) }
     val vmState = rawVmState?.takeIf { it.caprice?.id == caprice?.id }
+    val activeCaprice = vmState?.caprice ?: caprice
+
+    var showOverflowMenu by remember { mutableStateOf(false) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
+    var showEditSheet by remember { mutableStateOf(false) }
+    var showReportModal by remember { mutableStateOf(false) }
+    var isSubmittingReport by remember { mutableStateOf(false) }
+    var reportError by remember { mutableStateOf<String?>(null) }
+    var showBlockAuthorPrompt by remember { mutableStateOf(false) }
+    var isBlockingAuthor by remember { mutableStateOf(false) }
+    var showCommentsSheet by remember { mutableStateOf(false) }
 
     // Fallback de tiempo local si no hay ViewModel conectado
     var localTimeDisplay by remember { mutableStateOf("--:--") }
@@ -303,6 +327,56 @@ fun ActivePollScreen(
                         fontSize = 14.sp,
                         decorative = true
                     )
+                }
+                if (viewModel != null && activeCaprice != null) {
+                    val canEditCaprice = !isFriendPoll &&
+                        !isPollExpired &&
+                        (vmState?.votes?.isEmpty() == true)
+                    Box {
+                        IconButton(onClick = { showOverflowMenu = true }) {
+                            Icon(
+                                imageVector = Icons.Default.MoreVert,
+                                contentDescription = stringResource(
+                                    if (isFriendPoll) R.string.caprice_report_action else R.string.poll_delete_button
+                                ),
+                                tint = Color.White
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = showOverflowMenu,
+                            onDismissRequest = { showOverflowMenu = false },
+                            containerColor = OptionCardBg
+                        ) {
+                            if (!isFriendPoll) {
+                                if (canEditCaprice) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.poll_edit_button), color = Color.White) },
+                                        onClick = {
+                                            showOverflowMenu = false
+                                            viewModel.clearError()
+                                            showEditSheet = true
+                                        }
+                                    )
+                                }
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.poll_delete_button), color = Color(0xFFFF6B6B)) },
+                                    onClick = {
+                                        showOverflowMenu = false
+                                        showDeleteConfirm = true
+                                    }
+                                )
+                            } else {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.caprice_report_action), color = Color(0xFFFF6B6B)) },
+                                    onClick = {
+                                        showOverflowMenu = false
+                                        reportError = null
+                                        showReportModal = true
+                                    }
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -784,6 +858,23 @@ fun ActivePollScreen(
                 )
             }
 
+            if (viewModel != null && activeCaprice != null) {
+                Spacer(modifier = Modifier.height(12.dp))
+                OutlinedButton(
+                    onClick = { showCommentsSheet = true },
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, OptionCardBorder),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = stringResource(R.string.comments_button_label),
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp
+                    )
+                }
+            }
+
             Spacer(modifier = Modifier.height(24.dp))
         }
     }
@@ -793,6 +884,171 @@ fun ActivePollScreen(
             imageUrl = caprice!!.imageUrl,
             contentDescription = questionText,
             onDismiss = { isImageExpanded = false }
+        )
+    }
+
+    if (showCommentsSheet && viewModel != null && activeCaprice != null) {
+        CapriceCommentsModalSheet(
+            capriceId = activeCaprice.id,
+            capriceQuestion = activeCaprice.question,
+            observeComments = viewModel::observeComments,
+            currentUserId = currentUserId,
+            onAddComment = { text ->
+                viewModel.addComment(
+                    capriceId = activeCaprice.id,
+                    capriceOwnerUserId = activeCaprice.userId,
+                    username = currentUsername.ifBlank { "usuario" },
+                    text = text
+                )
+            },
+            onDeleteComment = { commentId ->
+                viewModel.deleteComment(activeCaprice.id, commentId)
+            },
+            onDismiss = { showCommentsSheet = false }
+        )
+    }
+
+    if (showDeleteConfirm && viewModel != null && activeCaprice != null) {
+        val isMutating = vmState?.isMutatingCaprice == true
+        AlertDialog(
+            onDismissRequest = { if (!isMutating) showDeleteConfirm = false },
+            containerColor = OptionCardBg,
+            title = {
+                Text(
+                    text = stringResource(R.string.poll_delete_dialog_title),
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    text = stringResource(R.string.poll_delete_dialog_body),
+                    color = TextGray,
+                    fontSize = 14.sp
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        scope.launch {
+                            val res = viewModel.deleteCurrentCaprice()
+                            if (res.isSuccess) {
+                                showDeleteConfirm = false
+                                PollNotificationScheduler.cancelPollExpiration(context, activeCaprice)
+                                Toast.makeText(
+                                    context,
+                                    resources.getString(R.string.poll_deleted_toast),
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                                onCapriceDeleted(activeCaprice.id)
+                                onNavigateBack()
+                            } else {
+                                showDeleteConfirm = false
+                            }
+                        }
+                    },
+                    enabled = !isMutating,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFFFF5252),
+                        contentColor = Color.White
+                    )
+                ) {
+                    Text(stringResource(R.string.poll_delete_button), fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showDeleteConfirm = false },
+                    enabled = !isMutating
+                ) {
+                    Text(stringResource(R.string.action_cancel), color = TextGray)
+                }
+            }
+        )
+    }
+
+    if (showEditSheet && viewModel != null && activeCaprice != null) {
+        EditCapriceSheet(
+            caprice = activeCaprice,
+            isSaving = vmState?.isMutatingCaprice == true,
+            errorMessage = vmState?.errorMessage,
+            onDismiss = { showEditSheet = false },
+            onSave = { newType, newQuestion, newAnswer1, newAnswer2, newPrice ->
+                scope.launch {
+                    val res = viewModel.updateCurrentCaprice(
+                        newType = newType,
+                        newQuestion = newQuestion,
+                        newAnswer1 = newAnswer1,
+                        newAnswer2 = newAnswer2,
+                        newPrice = newPrice
+                    )
+                    res.onSuccess { updated ->
+                        showEditSheet = false
+                        Toast.makeText(
+                            context,
+                            resources.getString(R.string.poll_edited_toast),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        onCapriceUpdated(updated)
+                    }
+                }
+            }
+        )
+    }
+
+    if (showReportModal && viewModel != null && activeCaprice != null) {
+        CapriceReportModal(
+            isSubmitting = isSubmittingReport,
+            errorMessage = reportError,
+            onDismiss = {
+                showReportModal = false
+                reportError = null
+            },
+            onSubmit = { reason, details ->
+                isSubmittingReport = true
+                reportError = null
+                scope.launch {
+                    val res = viewModel.reportCurrentCaprice(reason, details)
+                    isSubmittingReport = false
+                    if (res.isSuccess) {
+                        showReportModal = false
+                        Toast.makeText(
+                            context,
+                            resources.getString(R.string.caprice_report_success_toast),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        onCapriceReported(activeCaprice.id)
+                        if (onBlockAuthor != null && activeCaprice.userId.isNotBlank()) {
+                            showBlockAuthorPrompt = true
+                        } else {
+                            onNavigateBack()
+                        }
+                    } else {
+                        reportError = res.exceptionOrNull()?.message
+                    }
+                }
+            }
+        )
+    }
+
+    if (showBlockAuthorPrompt && activeCaprice != null) {
+        BlockAuthorAfterReportDialog(
+            authorUsername = cleanAuthor ?: avatarUsername,
+            isBlocking = isBlockingAuthor,
+            onDismiss = {
+                showBlockAuthorPrompt = false
+                onNavigateBack()
+            },
+            onConfirmBlock = {
+                val blockFn = onBlockAuthor ?: return@BlockAuthorAfterReportDialog
+                isBlockingAuthor = true
+                scope.launch {
+                    blockFn(activeCaprice.userId)
+                    isBlockingAuthor = false
+                    showBlockAuthorPrompt = false
+                    onNavigateBack()
+                }
+            }
         )
     }
 }

@@ -5,7 +5,9 @@ import com.example.caprichometro.domain.repository.BatchCapriceRepository
 import com.example.caprichometro.domain.model.Caprice
 import com.example.caprichometro.domain.model.CapriceCacheControl
 import com.example.caprichometro.domain.repository.CapriceRepository
+import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Query
@@ -179,23 +181,7 @@ class FirestoreCapriceRepository(
                     .await()
 
                 for (doc in snapshot.documents) {
-                    val votesSnapshot = doc.reference.collection("votes").get().await()
-                    val mediaSnapshot = doc.reference
-                        .collection(FirestoreCapriceMediaRepository.MEDIA_COLLECTION)
-                        .get()
-                        .await()
-                    val childRefs = votesSnapshot.documents.map { it.reference } +
-                        mediaSnapshot.documents.map { it.reference }
-                    if (childRefs.isNotEmpty()) {
-                        childRefs.chunked(450).forEach { chunk ->
-                            val batch = db.batch()
-                            chunk.forEach { childRef ->
-                                batch.delete(childRef)
-                            }
-                            batch.commit().await()
-                        }
-                    }
-                    doc.reference.delete().await()
+                    deleteCapriceDocumentAndChildren(doc.reference)
                 }
                 invalidateUser(userId)
                 Log.d("FirestoreCapriceRepo", "Eliminados ${snapshot.size()} caprichos del usuario $userId")
@@ -207,6 +193,98 @@ class FirestoreCapriceRepository(
                 Result.failure(e)
             }
         }
+
+    override suspend fun deleteCaprice(capriceId: String, ownerUserId: String): Result<Unit> =
+        withContext(ioDispatcher) {
+            if (capriceId.isBlank() || ownerUserId.isBlank()) {
+                return@withContext Result.failure(IllegalArgumentException("Identificador inválido"))
+            }
+            try {
+                val docRef = db.collection(collectionName).document(capriceId)
+                deleteCapriceDocumentAndChildren(docRef)
+                invalidateUser(ownerUserId)
+                Result.success(Unit)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("FirestoreCapriceRepo", "Error eliminando capricho $capriceId: ${e.message}", e)
+                Result.failure(e)
+            }
+        }
+
+    override suspend fun updateCaprice(caprice: Caprice): Result<Unit> =
+        withContext(ioDispatcher) {
+            if (caprice.id.isBlank() || caprice.userId.isBlank()) {
+                return@withContext Result.failure(IllegalArgumentException("Capricho inválido"))
+            }
+            try {
+                val docRef = db.collection(collectionName).document(caprice.id)
+                val hasMedia = caprice.hasImage || caprice.imageUrl.isNotBlank()
+                val updates = mutableMapOf<String, Any>(
+                    "type" to caprice.type,
+                    "question" to caprice.question,
+                    "answer1" to caprice.answer1,
+                    "answer2" to caprice.answer2,
+                    "hasImage" to hasMedia
+                )
+                val validPrice = caprice.price?.takeIf { it.isFinite() && it >= 0.0 }
+                if (validPrice != null) {
+                    updates["price"] = validPrice
+                } else {
+                    updates["price"] = FieldValue.delete()
+                }
+
+                val batch = db.batch()
+                batch.update(docRef, updates)
+                val mediaRef = docRef
+                    .collection(FirestoreCapriceMediaRepository.MEDIA_COLLECTION)
+                    .document(FirestoreCapriceMediaRepository.IMAGE_DOCUMENT_ID)
+                if (caprice.imageUrl.isNotBlank()) {
+                    batch.set(
+                        mediaRef,
+                        mapOf(
+                            "imageUrl" to caprice.imageUrl,
+                            "userId" to caprice.userId,
+                            "createdAt" to caprice.timestamp
+                        )
+                    )
+                } else if (!hasMedia) {
+                    batch.delete(mediaRef)
+                }
+                batch.commit().await()
+                invalidateUser(caprice.userId)
+                Result.success(Unit)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("FirestoreCapriceRepo", "Error actualizando capricho ${caprice.id}: ${e.message}", e)
+                Result.failure(e)
+            }
+        }
+
+    private suspend fun deleteCapriceDocumentAndChildren(docRef: DocumentReference) {
+        val subCollections = listOf(
+            "votes",
+            FirestoreCapriceMediaRepository.MEDIA_COLLECTION,
+            FirestoreCapriceCommentRepository.COMMENTS_COLLECTION,
+            FirestoreCapriceReportRepository.REPORTS_COLLECTION
+        )
+        val childRefs = mutableListOf<DocumentReference>()
+        for (sub in subCollections) {
+            val snap = runCatching { docRef.collection(sub).get().await() }.getOrNull()
+            if (snap != null) {
+                childRefs.addAll(snap.documents.map { it.reference })
+            }
+        }
+        if (childRefs.isNotEmpty()) {
+            childRefs.chunked(450).forEach { chunk ->
+                val batch = db.batch()
+                chunk.forEach { childRef -> batch.delete(childRef) }
+                batch.commit().await()
+            }
+        }
+        docRef.delete().await()
+    }
 
     override suspend fun updateFinalDecision(
         capriceId: String,

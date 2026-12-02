@@ -640,4 +640,28 @@ class ProfileViewModel(
     fun clearError() {
         _state.update { it.copy(errorMessage = null) }
     }
+
+    fun removeCapriceLocally(capriceId: String) {
+        if (capriceId.isBlank()) return
+        verdictCache.remove(capriceId)
+        voteCountCache.remove(capriceId)
+        _state.update { current ->
+            current.copy(
+                caprices = current.caprices.filterNot { it.id == capriceId },
+                verdicts = current.verdicts - capriceId,
+                decidedTieIds = current.decidedTieIds - capriceId,
+                voteCounts = current.voteCounts - capriceId,
+                capriceImages = current.capriceImages - capriceId
+            )
+        }
+    }
+
+    fun updateCapriceLocally(updated: Caprice) {
+        if (updated.id.isBlank()) return
+        _state.update { current ->
+            current.copy(
+                caprices = current.caprices.map { if (it.id == updated.id) updated else it }
+            )
+        }
+    }
 }

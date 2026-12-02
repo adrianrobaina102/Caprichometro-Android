@@ -191,12 +191,6 @@ private fun CategoryCapriceRow(caprice: Caprice, nowMillis: Long, onClick: () ->
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = category.emoji,
-            fontSize = 22.sp,
-            modifier = Modifier.clearAndSetSemantics {}
-        )
-        Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = caprice.question,

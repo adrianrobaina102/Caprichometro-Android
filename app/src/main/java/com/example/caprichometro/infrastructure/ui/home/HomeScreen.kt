@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -63,9 +64,12 @@ import com.example.caprichometro.domain.model.CapriceFeedItem
 import com.example.caprichometro.domain.model.PollTiming
 import com.example.caprichometro.domain.model.UserProfile
 import com.example.caprichometro.infrastructure.ui.components.AppIcons
+import com.example.caprichometro.infrastructure.ui.components.BlockAuthorAfterReportDialog
+import com.example.caprichometro.infrastructure.ui.components.CapriceReportModal
 import com.example.caprichometro.infrastructure.ui.components.FullScreenImageViewer
 import com.example.caprichometro.infrastructure.ui.components.UserAvatar
 import com.example.caprichometro.infrastructure.ui.components.localizedUiMessage
+import kotlinx.coroutines.launch
 import com.example.caprichometro.infrastructure.ui.home.CardBg
 import com.example.caprichometro.infrastructure.ui.home.CardBorder
 import com.example.caprichometro.infrastructure.ui.home.FeedActionState
@@ -92,14 +96,22 @@ fun HomeScreen(
     ownUserProfile: UserProfile? = null,
     pendingFriendRequestsCount: Int = 0,
     onOwnAvatarClick: () -> Unit = {},
-    onOwnAvatarLongClick: () -> Unit = {}
+    onOwnAvatarLongClick: () -> Unit = {},
+    onBlockAuthor: (suspend (UserProfile) -> Result<Unit>)? = null
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
+    val scope = rememberCoroutineScope()
     val state by viewModel.state.collectAsState()
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var fullScreenImageUrl by remember { mutableStateOf<String?>(null) }
     var isLocationBannerDismissed by remember { mutableStateOf(false) }
     var isLocationPermanentlyDenied by remember { mutableStateOf(false) }
+    var reportTargetItem by remember { mutableStateOf<CapriceFeedItem?>(null) }
+    var isSubmittingReport by remember { mutableStateOf(false) }
+    var reportError by remember { mutableStateOf<String?>(null) }
+    var blockPromptAuthor by remember { mutableStateOf<UserProfile?>(null) }
+    var isBlockingAuthor by remember { mutableStateOf(false) }
 
     val activeOwnCaprice = remember(state.latestCaprices, nowMillis) {
         state.latestCaprices.firstOrNull { !PollTiming.isPollExpired(it.timestamp, nowMillis) }
@@ -405,7 +417,22 @@ fun HomeScreen(
                                 onNavigateToUserProfile = onNavigateToUserProfile,
                                 onOpenNonFriendProfile = onOpenNonFriendProfile,
                                 onImageClick = { fullScreenImageUrl = it },
-                                listState = friendsListState
+                                listState = friendsListState,
+                                liveCommentsMode = true,
+                                latestComments = state.latestComments,
+                                onRequestLatestComment = viewModel::loadLatestCommentIfNeeded,
+                                observeComments = viewModel::observeComments,
+                                currentUserId = ownUserProfile?.uid.orEmpty(),
+                                onAddComment = { commentItem, text ->
+                                    viewModel.addComment(
+                                        capriceId = commentItem.caprice.id,
+                                        capriceOwnerUserId = commentItem.caprice.userId,
+                                        username = ownUserProfile?.username?.takeIf { it.isNotBlank() } ?: "usuario",
+                                        text = text
+                                    )
+                                },
+                                onDeleteComment = viewModel::deleteComment,
+                                onReportClick = { reportTargetItem = it; reportError = null }
                             )
                         }
                     }
@@ -514,7 +541,22 @@ fun HomeScreen(
                                 onNavigateToUserProfile = onNavigateToUserProfile,
                                 onOpenNonFriendProfile = onOpenNonFriendProfile,
                                 onImageClick = { fullScreenImageUrl = it },
-                                listState = nearbyListState
+                                listState = nearbyListState,
+                                liveCommentsMode = true,
+                                latestComments = state.latestComments,
+                                onRequestLatestComment = viewModel::loadLatestCommentIfNeeded,
+                                observeComments = viewModel::observeComments,
+                                currentUserId = ownUserProfile?.uid.orEmpty(),
+                                onAddComment = { commentItem, text ->
+                                    viewModel.addComment(
+                                        capriceId = commentItem.caprice.id,
+                                        capriceOwnerUserId = commentItem.caprice.userId,
+                                        username = ownUserProfile?.username?.takeIf { it.isNotBlank() } ?: "usuario",
+                                        text = text
+                                    )
+                                },
+                                onDeleteComment = viewModel::deleteComment,
+                                onReportClick = { reportTargetItem = it; reportError = null }
                             )
                         }
                     }
@@ -528,6 +570,56 @@ fun HomeScreen(
             imageUrl = url,
             contentDescription = stringResource(R.string.home_doubt_photo_cd),
             onDismiss = { fullScreenImageUrl = null }
+        )
+    }
+
+    reportTargetItem?.let { target ->
+        CapriceReportModal(
+            isSubmitting = isSubmittingReport,
+            errorMessage = reportError,
+            onDismiss = {
+                reportTargetItem = null
+                reportError = null
+            },
+            onSubmit = { reason, details ->
+                isSubmittingReport = true
+                reportError = null
+                scope.launch {
+                    val res = viewModel.reportCaprice(target.caprice, reason, details)
+                    isSubmittingReport = false
+                    if (res.isSuccess) {
+                        val reportedAuthor = target.author
+                        reportTargetItem = null
+                        android.widget.Toast.makeText(
+                            context,
+                            resources.getString(R.string.caprice_report_success_toast),
+                            android.widget.Toast.LENGTH_SHORT
+                        ).show()
+                        if (onBlockAuthor != null && reportedAuthor.uid.isNotBlank()) {
+                            blockPromptAuthor = reportedAuthor
+                        }
+                    } else {
+                        reportError = res.exceptionOrNull()?.message
+                    }
+                }
+            }
+        )
+    }
+
+    blockPromptAuthor?.let { author ->
+        BlockAuthorAfterReportDialog(
+            authorUsername = author.username,
+            isBlocking = isBlockingAuthor,
+            onDismiss = { blockPromptAuthor = null },
+            onConfirmBlock = {
+                val blockFn = onBlockAuthor ?: return@BlockAuthorAfterReportDialog
+                isBlockingAuthor = true
+                scope.launch {
+                    blockFn(author)
+                    isBlockingAuthor = false
+                    blockPromptAuthor = null
+                }
+            }
         )
     }
 }

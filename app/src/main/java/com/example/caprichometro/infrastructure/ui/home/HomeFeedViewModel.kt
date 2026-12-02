@@ -6,11 +6,17 @@ import androidx.lifecycle.viewModelScope
 import com.example.caprichometro.application.usecase.caprice.GetCapricesUseCase
 import com.example.caprichometro.application.usecase.caprice.GetFriendsCapricesUseCase
 import com.example.caprichometro.application.usecase.caprice.GetNearbyCapricesUseCase
+import com.example.caprichometro.application.usecase.caprice.ReportCapriceUseCase
+import com.example.caprichometro.application.usecase.comment.AddCapriceCommentUseCase
+import com.example.caprichometro.application.usecase.comment.DeleteCapriceCommentUseCase
+import com.example.caprichometro.application.usecase.comment.ObserveCapriceCommentsUseCase
 import com.example.caprichometro.application.usecase.voting.FeedPollResult
 import com.example.caprichometro.application.usecase.voting.GetFeedPollResultUseCase
 import com.example.caprichometro.domain.model.Caprice
 import com.example.caprichometro.domain.model.CapriceCacheControl
+import com.example.caprichometro.domain.model.CapriceComment
 import com.example.caprichometro.domain.model.CapriceFeedItem
+import com.example.caprichometro.domain.model.CapriceReportReason
 import com.example.caprichometro.domain.model.DeviceLocationException
 import com.example.caprichometro.domain.model.LocationCacheControl
 import com.example.caprichometro.domain.model.NearbyCellGrid
@@ -66,7 +72,8 @@ data class HomeFeedState(
     val hasAutoPromptedLocation: Boolean = false,
     val preparedLocationCell: String? = null,
     val closedPollResults: Map<String, FeedPollResult> = emptyMap(),
-    val capriceImages: Map<String, String> = emptyMap()
+    val capriceImages: Map<String, String> = emptyMap(),
+    val latestComments: Map<String, CapriceComment?> = emptyMap()
 )
 
 class HomeFeedViewModel(
@@ -82,7 +89,11 @@ class HomeFeedViewModel(
     private val userProfileRepository: UserProfileRepository? = null,
     private val getFeedPollResultUseCase: GetFeedPollResultUseCase? = null,
     private val capriceMediaRepository: CapriceMediaRepository? = null,
-    private val locationCacheControl: LocationCacheControl? = null
+    private val locationCacheControl: LocationCacheControl? = null,
+    private val observeCapriceCommentsUseCase: ObserveCapriceCommentsUseCase? = null,
+    private val addCapriceCommentUseCase: AddCapriceCommentUseCase? = null,
+    private val deleteCapriceCommentUseCase: DeleteCapriceCommentUseCase? = null,
+    private val reportCapriceUseCase: ReportCapriceUseCase? = null
 ) : ViewModel() {
 
     companion object {
@@ -136,6 +147,10 @@ class HomeFeedViewModel(
     private val syncedLocationCells = ConcurrentHashMap<String, String>()
     private val requestedClosedPollIds = ConcurrentHashMap.newKeySet<String>()
     private val requestedImageIds = ConcurrentHashMap.newKeySet<String>()
+    private val requestedCommentIds = ConcurrentHashMap.newKeySet<String>()
+    private val reportedCapriceIds = ConcurrentHashMap.newKeySet<String>()
+    @Volatile
+    private var syncedReportsUserId: String? = null
     @Volatile
     private var sessionFriends: List<UserProfile>? = null
 
@@ -256,6 +271,9 @@ class HomeFeedViewModel(
         syncedLocationCells.clear()
         requestedClosedPollIds.clear()
         requestedImageIds.clear()
+        requestedCommentIds.clear()
+        reportedCapriceIds.clear()
+        syncedReportsUserId = null
         friendsController.reset()
         nearbyController.reset()
         _state.value = HomeFeedState()
@@ -652,8 +670,11 @@ class HomeFeedViewModel(
         uid: String,
         publishState: (List<CapriceFeedItem>, Int, Boolean, Boolean) -> Unit
     ) {
-        controller.loadedItems = batch.items
-        controller.totalAvailableCount = maxOf(batch.totalAvailableCount, batch.items.size)
+        ensureReportedCacheLoaded(uid)
+        val filteredItems = batch.items.filterNot { it.caprice.id in reportedCapriceIds }
+        val removedLocally = batch.items.size - filteredItems.size
+        controller.loadedItems = filteredItems
+        controller.totalAvailableCount = maxOf(filteredItems.size, batch.totalAvailableCount - removedLocally)
         if (!batch.isFromCache || batch.isComplete) {
             controller.hasMoreRemote = batch.hasMoreRemote
         }
@@ -876,6 +897,170 @@ class HomeFeedViewModel(
                 }
             )
         }
+    }
+
+    private fun ensureReportedCacheLoaded(uid: String) {
+        val reportUseCase = reportCapriceUseCase ?: return
+        if (uid.isBlank()) return
+        if (syncedReportsUserId == uid) return
+        syncedReportsUserId = uid
+
+        val cached = reportUseCase.getCachedReportedCapriceIds(uid)
+        if (cached.isNotEmpty()) {
+            reportedCapriceIds.addAll(cached)
+        }
+        viewModelScope.launch(ioDispatcher) {
+            val remoteIds = reportUseCase.getReportedCapriceIds(uid)
+            if (currentUserId != uid) return@launch
+            val newlyFound = remoteIds.filterNot { it in reportedCapriceIds }
+            reportedCapriceIds.addAll(remoteIds)
+            if (newlyFound.isNotEmpty()) {
+                pruneCapricesByIds(newlyFound.toSet())
+            }
+        }
+    }
+
+    fun loadLatestCommentIfNeeded(capriceId: String) {
+        val useCase = observeCapriceCommentsUseCase ?: return
+        if (capriceId.isBlank() || _state.value.latestComments.containsKey(capriceId)) return
+        if (!requestedCommentIds.add(capriceId)) return
+
+        viewModelScope.launch(ioDispatcher) {
+            useCase.getLatest(capriceId)
+                .onSuccess { latest ->
+                    _state.update { current ->
+                        current.copy(latestComments = current.latestComments + (capriceId to latest))
+                    }
+                }
+                .onFailure {
+                    requestedCommentIds.remove(capriceId)
+                }
+        }
+    }
+
+    fun observeComments(capriceId: String): Flow<List<CapriceComment>> {
+        val useCase = observeCapriceCommentsUseCase ?: return kotlinx.coroutines.flow.flowOf(emptyList())
+        return useCase.execute(capriceId).catch { emit(emptyList()) }
+    }
+
+    suspend fun addComment(
+        capriceId: String,
+        capriceOwnerUserId: String,
+        username: String,
+        text: String
+    ): Result<CapriceComment> {
+        val useCase = addCapriceCommentUseCase
+            ?: return Result.failure(IllegalStateException("Comentarios no disponibles"))
+        val result = useCase.execute(
+            capriceId = capriceId,
+            userId = currentUserId,
+            capriceOwnerUserId = capriceOwnerUserId,
+            username = username,
+            rawText = text
+        )
+        result.onSuccess { created ->
+            _state.update { current ->
+                current.copy(latestComments = current.latestComments + (capriceId to created))
+            }
+        }
+        return result
+    }
+
+    suspend fun deleteComment(capriceId: String, commentId: String): Result<Unit> {
+        val useCase = deleteCapriceCommentUseCase
+            ?: return Result.failure(IllegalStateException("Comentarios no disponibles"))
+        val result = useCase.execute(capriceId = capriceId, commentId = commentId)
+        result.onSuccess {
+            requestedCommentIds.remove(capriceId)
+            val refreshedLatest = observeCapriceCommentsUseCase?.getLatest(capriceId)?.getOrNull()
+            _state.update { current ->
+                current.copy(latestComments = current.latestComments + (capriceId to refreshedLatest))
+            }
+        }
+        return result
+    }
+
+    suspend fun reportCaprice(
+        caprice: Caprice,
+        reason: CapriceReportReason,
+        details: String
+    ): Result<Unit> {
+        val useCase = reportCapriceUseCase
+            ?: return Result.failure(IllegalStateException("Denuncias no disponibles"))
+        val uid = currentUserId
+        val result = useCase.execute(
+            capriceId = caprice.id,
+            capriceOwnerUserId = caprice.userId,
+            reporterId = uid,
+            reason = reason,
+            details = details
+        )
+        result.onSuccess {
+            reportedCapriceIds.add(caprice.id)
+            pruneCapricesByIds(setOf(caprice.id))
+            capriceCacheControl?.invalidateAll()
+        }
+        return result
+    }
+
+    fun removeCapriceLocally(capriceId: String) {
+        if (capriceId.isBlank()) return
+        pruneCapricesByIds(setOf(capriceId))
+        capriceCacheControl?.invalidateAll()
+    }
+
+    fun updateCapriceLocally(updated: Caprice) {
+        if (updated.id.isBlank()) return
+        _state.update { current ->
+            current.copy(
+                latestCaprices = current.latestCaprices.map { existing ->
+                    if (existing.id == updated.id) updated else existing
+                }
+            )
+        }
+        updateCapriceInController(friendsController, updated, ::publishFriendsState)
+        updateCapriceInController(nearbyController, updated, ::publishNearbyState)
+        capriceCacheControl?.invalidateAll()
+    }
+
+    private fun pruneCapricesByIds(capriceIds: Set<String>) {
+        if (capriceIds.isEmpty()) return
+        _state.update { current ->
+            current.copy(
+                latestCaprices = current.latestCaprices.filterNot { it.id in capriceIds }
+            )
+        }
+        pruneCapricesFromController(friendsController, capriceIds, ::publishFriendsState)
+        pruneCapricesFromController(nearbyController, capriceIds, ::publishNearbyState)
+    }
+
+    private fun pruneCapricesFromController(
+        controller: PagedFeedController,
+        excludedCapriceIds: Set<String>,
+        publishState: (List<CapriceFeedItem>, Int, Boolean, Boolean) -> Unit
+    ) {
+        val currentItems = controller.loadedItems
+        val filtered = currentItems.filterNot { it.caprice.id in excludedCapriceIds }
+        val removedCount = currentItems.size - filtered.size
+        if (removedCount <= 0) return
+        controller.loadedItems = filtered
+        controller.totalAvailableCount = maxOf(filtered.size, controller.totalAvailableCount - removedCount)
+        val cap = minOf(controller.visiblePageLimit, filtered.size)
+        controller.revealedCount = controller.revealedCount.coerceAtMost(cap)
+        publishControllerSnapshot(controller, publishState)
+    }
+
+    private fun updateCapriceInController(
+        controller: PagedFeedController,
+        updated: Caprice,
+        publishState: (List<CapriceFeedItem>, Int, Boolean, Boolean) -> Unit
+    ) {
+        val currentItems = controller.loadedItems
+        if (currentItems.none { it.caprice.id == updated.id }) return
+        controller.loadedItems = currentItems.map { item ->
+            if (item.caprice.id == updated.id) item.copy(caprice = updated) else item
+        }
+        publishControllerSnapshot(controller, publishState)
     }
 
     private fun logPerf(message: String) {

@@ -23,8 +23,11 @@ class ProfileCategoryTest {
         assertThat(ProfileCategory.of("COMPRAS")).isEqualTo(ProfileCategory.COMPRAS)
         assertThat(ProfileCategory.of("Plan")).isEqualTo(ProfileCategory.PLANES)
         assertThat(ProfileCategory.of("ropa")).isEqualTo(ProfileCategory.ROPA)
+        assertThat(ProfileCategory.of("Tecnología")).isEqualTo(ProfileCategory.TECNOLOGIA)
+        assertThat(ProfileCategory.of("Comida")).isEqualTo(ProfileCategory.COMIDA)
+        assertThat(ProfileCategory.of("Viajes")).isEqualTo(ProfileCategory.VIAJES)
         assertThat(ProfileCategory.of("")).isEqualTo(ProfileCategory.OTROS)
-        assertThat(ProfileCategory.of("Comida")).isEqualTo(ProfileCategory.OTROS)
+        assertThat(ProfileCategory.of("Desconocido")).isEqualTo(ProfileCategory.OTROS)
     }
 
     @Test
@@ -33,7 +36,8 @@ class ProfileCategoryTest {
             caprice("a", "Compra"),
             caprice("b", "Compra"),
             caprice("c", "Plan"),
-            caprice("d", "Viaje")
+            caprice("d", "Viaje"),
+            caprice("e", "Desconocido")
         )
 
         val counts = ProfileCategory.countsOf(caprices)
@@ -41,6 +45,7 @@ class ProfileCategoryTest {
         assertThat(counts[ProfileCategory.COMPRAS]).isEqualTo(2)
         assertThat(counts[ProfileCategory.PLANES]).isEqualTo(1)
         assertThat(counts[ProfileCategory.ROPA]).isEqualTo(0)
+        assertThat(counts[ProfileCategory.VIAJES]).isEqualTo(1)
         assertThat(counts[ProfileCategory.OTROS]).isEqualTo(1)
         assertThat(counts.values.sum()).isEqualTo(caprices.size)
     }

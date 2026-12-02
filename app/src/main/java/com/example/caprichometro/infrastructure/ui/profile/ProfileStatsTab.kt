@@ -177,6 +177,16 @@ internal fun ProfileStatsTab(
 
                 Spacer(modifier = Modifier.height(18.dp))
 
+                val countsMap = remember(caprices) { ProfileCategory.countsOf(caprices) }
+                val useCapricesCounts = caprices.isNotEmpty()
+                val comprasVal = if (useCapricesCounts) countsMap[ProfileCategory.COMPRAS] ?: 0 else comprasCount
+                val planesVal = if (useCapricesCounts) countsMap[ProfileCategory.PLANES] ?: 0 else planesCount
+                val ropaVal = if (useCapricesCounts) countsMap[ProfileCategory.ROPA] ?: 0 else ropaCount
+                val techVal = if (useCapricesCounts) countsMap[ProfileCategory.TECNOLOGIA] ?: 0 else 0
+                val comidaVal = if (useCapricesCounts) countsMap[ProfileCategory.COMIDA] ?: 0 else 0
+                val viajesVal = if (useCapricesCounts) countsMap[ProfileCategory.VIAJES] ?: 0 else 0
+                val otrosVal = if (useCapricesCounts) countsMap[ProfileCategory.OTROS] ?: 0 else otrosCount
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceAround
@@ -185,28 +195,55 @@ internal fun ProfileStatsTab(
                         icon = { ShoppingBagIcon() },
                         onClick = { openSheet(ProfileCategory.COMPRAS) },
                         name = stringResource(R.string.category_compras),
-                        count = comprasCount,
+                        count = comprasVal,
                         backgroundColor = Color(0xFF381A26)
                     )
                     CategoryStatItem(
                         icon = { PartyPopperIcon() },
                         onClick = { openSheet(ProfileCategory.PLANES) },
                         name = stringResource(R.string.category_planes),
-                        count = planesCount,
+                        count = planesVal,
                         backgroundColor = Color(0xFF241B3B)
                     )
                     CategoryStatItem(
                         icon = { HangerIcon() },
                         onClick = { openSheet(ProfileCategory.ROPA) },
                         name = stringResource(R.string.category_ropa),
-                        count = ropaCount,
+                        count = ropaVal,
                         backgroundColor = Color(0xFF302B1B)
+                    )
+                    CategoryStatItem(
+                        icon = { MoreDotsIcon(tint = Color(0xFF60A5FA)) },
+                        onClick = { openSheet(ProfileCategory.TECNOLOGIA) },
+                        name = stringResource(R.string.category_tecnologia),
+                        count = techVal,
+                        backgroundColor = Color(0xFF1A2838)
+                    )
+                }
+                Spacer(modifier = Modifier.height(14.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    CategoryStatItem(
+                        icon = { MoreDotsIcon(tint = Color(0xFFFB923C)) },
+                        onClick = { openSheet(ProfileCategory.COMIDA) },
+                        name = stringResource(R.string.category_comida),
+                        count = comidaVal,
+                        backgroundColor = Color(0xFF342216)
+                    )
+                    CategoryStatItem(
+                        icon = { MoreDotsIcon(tint = Color(0xFF34D399)) },
+                        onClick = { openSheet(ProfileCategory.VIAJES) },
+                        name = stringResource(R.string.category_viajes),
+                        count = viajesVal,
+                        backgroundColor = Color(0xFF162D24)
                     )
                     CategoryStatItem(
                         icon = { MoreDotsIcon() },
                         onClick = { openSheet(ProfileCategory.OTROS) },
                         name = stringResource(R.string.category_otros),
-                        count = otrosCount,
+                        count = otrosVal,
                         backgroundColor = Color(0xFF242426)
                     )
                 }

@@ -16,6 +16,10 @@ interface CapriceRepository {
         decision: Int,
         decidedAt: Long
     ): Result<Unit> = Result.success(Unit)
+
+    suspend fun updateCaprice(caprice: Caprice): Result<Unit> = Result.success(Unit)
+
+    suspend fun deleteCaprice(capriceId: String, ownerUserId: String): Result<Unit> = Result.success(Unit)
 }
 
 /**

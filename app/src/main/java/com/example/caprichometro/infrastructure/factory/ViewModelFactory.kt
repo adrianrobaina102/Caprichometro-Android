@@ -52,6 +52,15 @@ import com.example.caprichometro.infrastructure.ui.voting.ActivePollViewModel
 import com.example.caprichometro.infrastructure.ui.caprice.CreateCapriceViewModel
 import com.example.caprichometro.infrastructure.ui.home.HomeFeedViewModel
 import com.example.caprichometro.infrastructure.ui.auth.AuthViewModel
+import com.example.caprichometro.application.usecase.caprice.DeleteCapriceUseCase
+import com.example.caprichometro.application.usecase.caprice.ReportCapriceUseCase
+import com.example.caprichometro.application.usecase.caprice.UpdateCapriceUseCase
+import com.example.caprichometro.application.usecase.comment.AddCapriceCommentUseCase
+import com.example.caprichometro.application.usecase.comment.DeleteCapriceCommentUseCase
+import com.example.caprichometro.application.usecase.comment.ObserveCapriceCommentsUseCase
+import com.example.caprichometro.application.usecase.comment.ObserveOwnCapriceCommentNotificationsUseCase
+import com.example.caprichometro.infrastructure.data.FirestoreCapriceCommentRepository
+import com.example.caprichometro.infrastructure.data.FirestoreCapriceReportRepository
 import com.example.caprichometro.infrastructure.ui.friendship.FriendshipViewModel
 import com.example.caprichometro.infrastructure.ui.profile.ProfileViewModel
 import com.example.caprichometro.infrastructure.util.ImageModelHelper
@@ -66,6 +75,8 @@ class ViewModelFactory(context: Context? = null) : ViewModelProvider.Factory {
     private val capriceMediaRepository by lazy { FirestoreCapriceMediaRepository() }
     private val capriceDetailsRepository by lazy { FirestoreCapriceDetailsRepository(mediaRepository = capriceMediaRepository) }
     private val capriceObservationRepository by lazy { FirestoreCapriceObservationRepository() }
+    private val capriceCommentRepository by lazy { FirestoreCapriceCommentRepository() }
+    private val capriceReportRepository by lazy { FirestoreCapriceReportRepository(appContext) }
     private val nearbyCapriceRepository by lazy { FirestoreNearbyCapriceRepository() }
     private val voteRepository by lazy { FirestoreVoteRepository() }
     private val locationRepository: DeviceLocationRepository? by lazy {
@@ -109,7 +120,11 @@ class ViewModelFactory(context: Context? = null) : ViewModelProvider.Factory {
             userProfileRepository = userProfileRepository,
             getFeedPollResultUseCase = GetFeedPollResultUseCase(voteRepository, userProfileRepository),
             capriceMediaRepository = capriceMediaRepository,
-            locationCacheControl = locationRepository as? LocationCacheControl
+            locationCacheControl = locationRepository as? LocationCacheControl,
+            observeCapriceCommentsUseCase = ObserveCapriceCommentsUseCase(capriceCommentRepository),
+            addCapriceCommentUseCase = AddCapriceCommentUseCase(capriceCommentRepository),
+            deleteCapriceCommentUseCase = DeleteCapriceCommentUseCase(capriceCommentRepository),
+            reportCapriceUseCase = ReportCapriceUseCase(capriceReportRepository)
         )
     }
 
@@ -184,6 +199,7 @@ class ViewModelFactory(context: Context? = null) : ViewModelProvider.Factory {
         capriceMediaRepository.clearCache()
         nearbyCapriceRepository.clearCache()
         friendshipRepository.clearCache()
+        capriceReportRepository.clearLocalCache()
         (locationRepository as? AndroidLocationRepository)?.clearCache()
         ImageModelHelper.clearCache()
     }
@@ -211,8 +227,18 @@ class ViewModelFactory(context: Context? = null) : ViewModelProvider.Factory {
             updateFinalDecisionUseCase = com.example.caprichometro.application.usecase.caprice.UpdateFinalDecisionUseCase(capriceRepository),
             getApproximatePlaceNameUseCase = placeNameUseCase,
             userProfileRepository = userProfileRepository,
-            capriceDetailsRepository = capriceDetailsRepository
+            capriceDetailsRepository = capriceDetailsRepository,
+            deleteCapriceUseCase = DeleteCapriceUseCase(capriceRepository),
+            updateCapriceUseCase = UpdateCapriceUseCase(capriceRepository, voteRepository),
+            reportCapriceUseCase = ReportCapriceUseCase(capriceReportRepository),
+            observeCapriceCommentsUseCase = ObserveCapriceCommentsUseCase(capriceCommentRepository),
+            addCapriceCommentUseCase = AddCapriceCommentUseCase(capriceCommentRepository),
+            deleteCapriceCommentUseCase = DeleteCapriceCommentUseCase(capriceCommentRepository)
         )
+    }
+
+    fun createObserveOwnCapriceCommentNotificationsUseCase(): ObserveOwnCapriceCommentNotificationsUseCase {
+        return ObserveOwnCapriceCommentNotificationsUseCase(capriceCommentRepository)
     }
 
     fun createObserveFriendCapricesUseCase(): ObserveFriendCapricesUseCase {

@@ -16,6 +16,7 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -38,6 +39,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import com.example.caprichometro.domain.model.Caprice
+import com.example.caprichometro.domain.model.CapriceComment
 import com.example.caprichometro.domain.model.CapricePrice
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -68,13 +70,24 @@ internal fun CapriceFeedCard(
     onNavigateToUserProfile: (String) -> Unit = {},
     onOpenNonFriendProfile: (UserProfile) -> Unit = {},
     onImageClick: (String) -> Unit = {},
-    onCommentsClick: () -> Unit = {}
+    onCommentsClick: () -> Unit = {},
+    liveCommentsMode: Boolean = false,
+    latestComment: CapriceComment? = null,
+    onRequestLatestComment: (String) -> Unit = {},
+    onReportClick: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val caprice = item.caprice
     val author = item.author
     val effectiveImageUrl = caprice.imageUrl.ifBlank { resolvedImageUrl.orEmpty() }
     val isActive = !PollTiming.isPollExpired(caprice.timestamp, nowMillis)
+    var showCardMenu by remember { mutableStateOf(false) }
+
+    LaunchedEffect(caprice.id, liveCommentsMode) {
+        if (liveCommentsMode) {
+            onRequestLatestComment(caprice.id)
+        }
+    }
 
     LaunchedEffect(caprice.id, isActive) {
         if (!isActive) {
@@ -93,7 +106,6 @@ internal fun CapriceFeedCard(
         formatPollStatus(context, caprice.timestamp, nowMillis)
     }
     val imageModel = com.example.caprichometro.infrastructure.util.rememberImageModel(effectiveImageUrl)
-    val typeEmoji = if (caprice.type.contains("compra", ignoreCase = true)) "🛍️" else "🎉"
     val typeDisplay = localizedCapriceType(context, caprice.type)
 
     val openPollAction = stringResource(R.string.feed_open_poll_action)
@@ -162,7 +174,7 @@ internal fun CapriceFeedCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "$typeEmoji $typeDisplay • $relativeTime",
+                        text = "$typeDisplay • $relativeTime",
                         color = TextSecondary,
                         fontSize = 11.sp,
                         maxLines = 1,
@@ -209,6 +221,39 @@ internal fun CapriceFeedCard(
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold
                 )
+            }
+            if (onReportClick != null) {
+                Box {
+                    IconButton(
+                        onClick = { showCardMenu = true },
+                        modifier = Modifier.size(32.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.MoreVert,
+                            contentDescription = stringResource(R.string.caprice_report_action),
+                            tint = TextSecondary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = showCardMenu,
+                        onDismissRequest = { showCardMenu = false },
+                        containerColor = Color(0xFF1C1C1E)
+                    ) {
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = stringResource(R.string.caprice_report_action),
+                                    color = Color(0xFFFF6B6B)
+                                )
+                            },
+                            onClick = {
+                                showCardMenu = false
+                                onReportClick()
+                            }
+                        )
+                    }
+                }
             }
         }
 
@@ -318,7 +363,10 @@ internal fun CapriceFeedCard(
         FeedCommentPreviewButton(
             previewComment = sampleComments.first(),
             sampleCount = sampleComments.size,
-            onClick = onCommentsClick
+            onClick = onCommentsClick,
+            liveMode = liveCommentsMode,
+            latestComment = latestComment,
+            nowMillis = nowMillis
         )
     }
 }
@@ -343,15 +391,6 @@ private fun FeedOptionPill(
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (isWinner) {
-            Text(
-                text = "🏆",
-                fontSize = 13.sp,
-                modifier = Modifier
-                    .padding(end = 8.dp)
-                    .clearAndSetSemantics {}
-            )
-        }
         Text(
             text = text,
             color = Color.White,

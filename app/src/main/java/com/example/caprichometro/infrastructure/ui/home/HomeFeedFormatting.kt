@@ -2,14 +2,17 @@ package com.example.caprichometro.infrastructure.ui.home
 
 import android.content.Context
 import com.example.caprichometro.R
+import com.example.caprichometro.domain.model.CapriceCategory
 import com.example.caprichometro.domain.model.PollTiming
 import kotlin.math.roundToInt
-internal fun localizedCapriceType(context: Context, rawType: String): String = when {
-    rawType.contains("compra", ignoreCase = true) -> context.getString(R.string.type_compra)
-    rawType.contains("plan", ignoreCase = true) -> context.getString(R.string.type_plan)
-    rawType.contains("ropa", ignoreCase = true) -> context.getString(R.string.category_ropa)
-    rawType.isBlank() -> context.getString(R.string.category_otros)
-    else -> rawType
+internal fun localizedCapriceType(context: Context, rawType: String): String = when (CapriceCategory.fromRawType(rawType)) {
+    CapriceCategory.COMPRA -> context.getString(R.string.type_compra)
+    CapriceCategory.PLAN -> context.getString(R.string.type_plan)
+    CapriceCategory.ROPA -> context.getString(R.string.type_ropa)
+    CapriceCategory.TECNOLOGIA -> context.getString(R.string.type_tecnologia)
+    CapriceCategory.COMIDA -> context.getString(R.string.type_comida)
+    CapriceCategory.VIAJES -> context.getString(R.string.type_viajes)
+    CapriceCategory.OTRO -> context.getString(R.string.type_otro)
 }
 
 internal fun formatLocalizedDistanceMeters(context: Context, distanceMeters: Double): String {

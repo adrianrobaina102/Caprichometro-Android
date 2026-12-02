@@ -56,6 +56,7 @@ class MainActivity : ComponentActivity() {
         val observeFriendCapricesUseCase = viewModelFactory.createObserveFriendCapricesUseCase()
         val notifyFriendCapriceUseCase = viewModelFactory.createNotifyFriendCapriceUseCase()
         val getNotificationCapriceUseCase = viewModelFactory.createGetNotificationCapriceUseCase()
+        val observeOwnCommentNotificationsUseCase = viewModelFactory.createObserveOwnCapriceCommentNotificationsUseCase()
 
         setContent {
             CapriceApp(
@@ -69,6 +70,7 @@ class MainActivity : ComponentActivity() {
                 observeFriendCapricesUseCase = observeFriendCapricesUseCase,
                 notifyFriendCapriceUseCase = notifyFriendCapriceUseCase,
                 getNotificationCapriceUseCase = getNotificationCapriceUseCase,
+                observeOwnCapriceCommentNotificationsUseCase = observeOwnCommentNotificationsUseCase,
                 onClearSessionCaches = { viewModelFactory.invalidateSessionCaches() },
                 pendingIntent = pendingIntentState.value,
                 onClearPendingIntent = { pendingIntentState.value = null }

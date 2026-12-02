@@ -2,12 +2,20 @@ package com.example.caprichometro.infrastructure.ui.voting
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.caprichometro.application.usecase.caprice.DeleteCapriceUseCase
 import com.example.caprichometro.application.usecase.caprice.GetApproximatePlaceNameUseCase
+import com.example.caprichometro.application.usecase.caprice.ReportCapriceUseCase
+import com.example.caprichometro.application.usecase.caprice.UpdateCapriceUseCase
 import com.example.caprichometro.application.usecase.caprice.UpdateFinalDecisionUseCase
+import com.example.caprichometro.application.usecase.comment.AddCapriceCommentUseCase
+import com.example.caprichometro.application.usecase.comment.DeleteCapriceCommentUseCase
+import com.example.caprichometro.application.usecase.comment.ObserveCapriceCommentsUseCase
 import com.example.caprichometro.application.usecase.voting.CalculateVerdictUseCase
 import com.example.caprichometro.application.usecase.voting.CastVoteUseCase
 import com.example.caprichometro.application.usecase.voting.ObserveVotesUseCase
 import com.example.caprichometro.domain.model.Caprice
+import com.example.caprichometro.domain.model.CapriceComment
+import com.example.caprichometro.domain.model.CapriceReportReason
 import com.example.caprichometro.domain.model.PollState
 import com.example.caprichometro.domain.model.PollTiming
 import com.example.caprichometro.domain.model.UserProfile
@@ -54,7 +62,9 @@ data class ActivePollUiState(
     val voterProfiles: Map<String, UserProfile> = emptyMap(),
     val errorMessage: String? = null,
     val pendingVoteRetry: PendingVoteAction? = null,
-    val closureNotice: String? = null
+    val closureNotice: String? = null,
+    val isCapriceDeleted: Boolean = false,
+    val isMutatingCaprice: Boolean = false
 )
 
 class ActivePollViewModel(
@@ -65,7 +75,13 @@ class ActivePollViewModel(
     private val updateFinalDecisionUseCase: UpdateFinalDecisionUseCase? = null,
     private val getApproximatePlaceNameUseCase: GetApproximatePlaceNameUseCase? = null,
     private val userProfileRepository: UserProfileRepository? = null,
-    private val capriceDetailsRepository: CapriceDetailsRepository? = null
+    private val capriceDetailsRepository: CapriceDetailsRepository? = null,
+    private val deleteCapriceUseCase: DeleteCapriceUseCase? = null,
+    private val updateCapriceUseCase: UpdateCapriceUseCase? = null,
+    private val reportCapriceUseCase: ReportCapriceUseCase? = null,
+    private val observeCapriceCommentsUseCase: ObserveCapriceCommentsUseCase? = null,
+    private val addCapriceCommentUseCase: AddCapriceCommentUseCase? = null,
+    private val deleteCapriceCommentUseCase: DeleteCapriceCommentUseCase? = null
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ActivePollUiState())
@@ -561,6 +577,113 @@ class ActivePollViewModel(
         } else {
             PollState.Active(remainingMillis = remaining)
         }
+    }
+
+    suspend fun deleteCurrentCaprice(): Result<Unit> {
+        val caprice = _state.value.caprice
+            ?: return Result.failure(IllegalStateException("Capricho no encontrado"))
+        val uid = _state.value.currentUserId
+        val useCase = deleteCapriceUseCase
+            ?: return Result.failure(IllegalStateException("Eliminación no disponible"))
+        _state.update { it.copy(isMutatingCaprice = true, errorMessage = null) }
+        val result = useCase.execute(caprice = caprice, currentUserId = uid)
+        _state.update { current ->
+            if (result.isSuccess) {
+                current.copy(isMutatingCaprice = false, isCapriceDeleted = true)
+            } else {
+                current.copy(
+                    isMutatingCaprice = false,
+                    errorMessage = result.exceptionOrNull()?.message
+                )
+            }
+        }
+        return result
+    }
+
+    suspend fun updateCurrentCaprice(
+        newType: String,
+        newQuestion: String,
+        newAnswer1: String,
+        newAnswer2: String,
+        newPrice: Double?
+    ): Result<Caprice> {
+        val caprice = _state.value.caprice
+            ?: return Result.failure(IllegalStateException("Capricho no encontrado"))
+        val uid = _state.value.currentUserId
+        val useCase = updateCapriceUseCase
+            ?: return Result.failure(IllegalStateException("Edición no disponible"))
+        _state.update { it.copy(isMutatingCaprice = true, errorMessage = null) }
+        val result = useCase.execute(
+            original = caprice,
+            currentUserId = uid,
+            newType = newType,
+            newQuestion = newQuestion,
+            newAnswer1 = newAnswer1,
+            newAnswer2 = newAnswer2,
+            newPrice = newPrice
+        )
+        _state.update { current ->
+            val updated = result.getOrNull()
+            if (updated != null) {
+                current.copy(
+                    caprice = updated,
+                    isMutatingCaprice = false,
+                    pollState = resolveCurrentPollState(updated, current.currentUserId, current.userVote, current.votes)
+                )
+            } else {
+                current.copy(
+                    isMutatingCaprice = false,
+                    errorMessage = result.exceptionOrNull()?.message
+                )
+            }
+        }
+        return result
+    }
+
+    suspend fun reportCurrentCaprice(
+        reason: CapriceReportReason,
+        details: String
+    ): Result<Unit> {
+        val caprice = _state.value.caprice
+            ?: return Result.failure(IllegalStateException("Capricho no encontrado"))
+        val uid = _state.value.currentUserId
+        val useCase = reportCapriceUseCase
+            ?: return Result.failure(IllegalStateException("Denuncias no disponibles"))
+        return useCase.execute(
+            capriceId = caprice.id,
+            capriceOwnerUserId = caprice.userId,
+            reporterId = uid,
+            reason = reason,
+            details = details
+        )
+    }
+
+    fun observeComments(capriceId: String): kotlinx.coroutines.flow.Flow<List<CapriceComment>> {
+        val useCase = observeCapriceCommentsUseCase ?: return kotlinx.coroutines.flow.flowOf(emptyList())
+        return useCase.execute(capriceId).catch { emit(emptyList()) }
+    }
+
+    suspend fun addComment(
+        capriceId: String,
+        capriceOwnerUserId: String,
+        username: String,
+        text: String
+    ): Result<CapriceComment> {
+        val useCase = addCapriceCommentUseCase
+            ?: return Result.failure(IllegalStateException("Comentarios no disponibles"))
+        return useCase.execute(
+            capriceId = capriceId,
+            userId = _state.value.currentUserId,
+            capriceOwnerUserId = capriceOwnerUserId,
+            username = username,
+            rawText = text
+        )
+    }
+
+    suspend fun deleteComment(capriceId: String, commentId: String): Result<Unit> {
+        val useCase = deleteCapriceCommentUseCase
+            ?: return Result.failure(IllegalStateException("Comentarios no disponibles"))
+        return useCase.execute(capriceId = capriceId, commentId = commentId)
     }
 
     override fun onCleared() {
