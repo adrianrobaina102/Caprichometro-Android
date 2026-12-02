@@ -135,15 +135,21 @@ fun CapriceApp(
     LaunchedEffect(authState.isAuthSuccessful, currentUserId, observeOwnCapriceCommentNotificationsUseCase) {
         val useCase = observeOwnCapriceCommentNotificationsUseCase ?: return@LaunchedEffect
         if (!authState.isAuthSuccessful || currentUserId.isBlank()) return@LaunchedEffect
-        useCase.observeNewComments(currentUserId).collect { comment ->
-            PollNotificationHelper.showCapriceCommentNotification(
-                context = context,
-                recipientUserId = currentUserId,
-                capriceId = comment.capriceId,
-                commentId = comment.id,
-                commenterUsername = comment.username,
-                commentText = comment.text
-            )
+        try {
+            useCase.observeNewComments(currentUserId).collect { comment ->
+                PollNotificationHelper.showCapriceCommentNotification(
+                    context = context,
+                    recipientUserId = currentUserId,
+                    capriceId = comment.capriceId,
+                    commentId = comment.id,
+                    commenterUsername = comment.username,
+                    commentText = comment.text
+                )
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Ignorar errores de índice o red en avisos en segundo plano
         }
     }
 

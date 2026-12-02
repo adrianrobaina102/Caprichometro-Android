@@ -40,7 +40,7 @@ class FirestoreCapriceCommentRepository(
             .orderBy("createdAt", Query.Direction.ASCENDING)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
-                    close(error)
+                    close()
                     return@addSnapshotListener
                 }
                 val items = snapshot?.documents
@@ -148,7 +148,7 @@ class FirestoreCapriceCommentRepository(
             .orderBy("createdAt", Query.Direction.ASCENDING)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
-                    close(error)
+                    close()
                     return@addSnapshotListener
                 }
                 snapshot?.documentChanges
