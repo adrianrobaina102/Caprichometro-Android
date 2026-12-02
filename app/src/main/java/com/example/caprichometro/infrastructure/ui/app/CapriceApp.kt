@@ -473,6 +473,11 @@ fun CapriceApp(
                                 }
                             }
                             AppRoute.Create -> {
+                                LaunchedEffect(currentUserId) {
+                                    if (currentUserId.isNotBlank()) {
+                                        friendshipViewModel.refreshProfiles(currentUserId)
+                                    }
+                                }
                                 CapriceScreen(
                                     viewModel = createCapriceViewModel,
                                     friends = friendshipState.friends,
