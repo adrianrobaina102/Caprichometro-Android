@@ -108,7 +108,7 @@
     <string name="create_add_photo_prompt">Take a photo or choose from gallery</string>
     <string name="create_duration_title">Time limit: 5 minutes</string>
     <string name="create_duration_subtitle">After 5 min, voting closes and the verdict is revealed.</string>
-    <string name="create_audience_no_friends">Visible only to you (no friends yet)</string>
+    <string name="create_audience_no_friends">Only you for now</string>
     <string name="create_audience_all_friends">Visible to all your friends (%1$d)</string>
     <string name="create_audience_zero_friends">Visible only to you (0 friends)</string>
     <plurals name="create_audience_some_friends">
@@ -117,6 +117,7 @@
     </plurals>
     <string name="create_audience_sub_empty">Add friends to send them your polls.</string>
     <string name="create_audience_sub_pick">Tap to choose who receives this poll.</string>
+    <string name="create_audience_sub_all_friends">Your current friends and anyone you accept later can see it.</string>
     <string name="create_general_title">Also show in General</string>
     <string name="create_general_preparing">Preparing approximate location…</string>
     <string name="create_general_enabled">Enabled · also visible in General</string>
