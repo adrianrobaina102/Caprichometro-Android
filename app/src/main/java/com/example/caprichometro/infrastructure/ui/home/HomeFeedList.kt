@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -87,6 +88,19 @@ internal fun FeedItemsList(
     val showPaginationFooter = !isBackgroundSyncing &&
         (hasMore || totalCount > HomeFeedViewModel.FEED_PAGE_SIZE)
     var selectedCommentItem by remember { mutableStateOf<CapriceFeedItem?>(null) }
+
+    LaunchedEffect(listState, hasMore, isBackgroundSyncing, items.size) {
+        if (!hasMore || isBackgroundSyncing || items.isEmpty()) return@LaunchedEffect
+        snapshotFlow {
+            val layoutInfo = listState.layoutInfo
+            val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+            lastVisible to layoutInfo.totalItemsCount
+        }.collect { (lastVisible, totalItems) ->
+            if (totalItems > 0 && lastVisible >= totalItems - 3) {
+                onLoadMore()
+            }
+        }
+    }
 
     LazyColumn(
         state = listState,
