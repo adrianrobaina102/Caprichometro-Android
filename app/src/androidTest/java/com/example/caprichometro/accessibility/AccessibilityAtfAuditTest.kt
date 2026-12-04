@@ -219,7 +219,7 @@ class AccessibilityAtfAuditTest {
     }
 
     @Test
-    fun atf_reportAndEditModals_passAccessibilityChecks() {
+    fun atf_editCapriceSheet_passesAccessibilityChecks() {
         val caprice = Caprice(
             id = "c_edit",
             userId = "u1",
@@ -242,7 +242,10 @@ class AccessibilityAtfAuditTest {
         }
         composeTestRule.waitForIdle()
         composeTestRule.onRoot().tryPerformAccessibilityChecks()
+    }
 
+    @Test
+    fun atf_reportCapriceModal_passesAccessibilityChecks() {
         composeTestRule.setContent {
             CaprichometroTheme(darkTheme = true, dynamicColor = false) {
                 CapriceReportModal(
