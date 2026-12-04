@@ -984,6 +984,7 @@ fun ActivePollScreen(
                     )
                     res.onSuccess { updated ->
                         showEditSheet = false
+                        PollNotificationScheduler.schedulePollExpiration(context, updated, currentUserId)
                         Toast.makeText(
                             context,
                             resources.getString(R.string.poll_edited_toast),

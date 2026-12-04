@@ -16,6 +16,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -206,28 +207,30 @@ internal fun ProfileMemoriesTab(
                 rowItems.forEachIndexed { itemIndex, item ->
                     val capriceIndex = rowIndex * 3 + itemIndex
                     val correspondingCaprice = caprices.getOrNull(capriceIndex)
-                    if (correspondingCaprice != null) {
-                        LaunchedEffect(correspondingCaprice.id, correspondingCaprice.hasImage, item.imageUrl) {
-                            if (correspondingCaprice.hasImage && item.imageUrl.isBlank()) {
-                                onRequestCapriceImage(correspondingCaprice)
-                            }
-                        }
-                    }
-                    val openMemoryLabel = stringResource(R.string.profile_open_memory_action, item.title)
-                    MemoryCard(
-                        item = item,
-                        modifier = Modifier
-                            .weight(1f)
-                            .aspectRatio(0.78f)
-                            .clickable(
-                                role = Role.Button,
-                                onClickLabel = openMemoryLabel
-                            ) {
-                                if (correspondingCaprice != null) {
-                                    onSelectCaprice(correspondingCaprice)
+                    key(correspondingCaprice?.id ?: "${rowIndex}_${itemIndex}_${item.title}") {
+                        if (correspondingCaprice != null) {
+                            LaunchedEffect(correspondingCaprice.id, correspondingCaprice.hasImage, item.imageUrl) {
+                                if (correspondingCaprice.hasImage && item.imageUrl.isBlank()) {
+                                    onRequestCapriceImage(correspondingCaprice)
                                 }
                             }
-                    )
+                        }
+                        val openMemoryLabel = stringResource(R.string.profile_open_memory_action, item.title)
+                        MemoryCard(
+                            item = item,
+                            modifier = Modifier
+                                .weight(1f)
+                                .aspectRatio(0.78f)
+                                .clickable(
+                                    role = Role.Button,
+                                    onClickLabel = openMemoryLabel
+                                ) {
+                                    if (correspondingCaprice != null) {
+                                        onSelectCaprice(correspondingCaprice)
+                                    }
+                                }
+                        )
+                    }
                 }
                 if (rowItems.size < 3) {
                     repeat(3 - rowItems.size) {
@@ -294,12 +297,14 @@ internal fun MemoryCard(item: MemoryItem, modifier: Modifier = Modifier) {
             .background(Brush.verticalGradient(item.gradientColors))
     ) {
         if (item.imageUrl.isNotBlank()) {
-            AsyncImage(
-                model = imageModel,
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
-            )
+            key(item.imageUrl) {
+                AsyncImage(
+                    model = imageModel,
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            }
             Box(
                 modifier = Modifier
                     .fillMaxSize()

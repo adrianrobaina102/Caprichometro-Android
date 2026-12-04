@@ -55,6 +55,7 @@ import com.example.caprichometro.R
 import com.example.caprichometro.application.usecase.notification.GetNotificationCapriceUseCase
 import com.example.caprichometro.application.usecase.notification.NotifyFriendCapriceUseCase
 import com.example.caprichometro.application.usecase.comment.ObserveOwnCapriceCommentNotificationsUseCase
+import com.example.caprichometro.infrastructure.notification.BackgroundNotificationScheduler
 import com.example.caprichometro.infrastructure.notification.PollNotificationHelper
 import com.example.caprichometro.application.usecase.notification.ObserveFriendCapricesUseCase
 import com.example.caprichometro.domain.model.Caprice
@@ -132,6 +133,14 @@ fun CapriceApp(
     }
 
     val context = LocalContext.current
+
+    LaunchedEffect(authState.isAuthSuccessful, currentUserId) {
+        if (authState.isAuthSuccessful && currentUserId.isNotBlank()) {
+            BackgroundNotificationScheduler.schedulePeriodicSync(context)
+        } else {
+            BackgroundNotificationScheduler.cancelPeriodicSync(context)
+        }
+    }
 
     LaunchedEffect(authState.isAuthSuccessful, currentUserId, observeOwnCapriceCommentNotificationsUseCase) {
         val useCase = observeOwnCapriceCommentNotificationsUseCase ?: return@LaunchedEffect
