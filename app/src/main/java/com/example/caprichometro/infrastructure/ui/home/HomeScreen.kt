@@ -395,7 +395,6 @@ fun HomeScreen(
                             }
                             FeedItemsList(
                                 items = state.feedItems,
-                                totalCount = state.totalFriendsFeedCount,
                                 hasMore = state.hasMoreFriendsFeed,
                                 isBackgroundSyncing = state.isFriendsBackgroundSyncing,
                                 onLoadMore = { viewModel.loadMoreFriendsFeed() },
@@ -519,7 +518,6 @@ fun HomeScreen(
                             }
                             FeedItemsList(
                                 items = state.nearbyFeedItems,
-                                totalCount = state.totalNearbyFeedCount,
                                 hasMore = state.hasMoreNearbyFeed,
                                 isBackgroundSyncing = state.isNearbyBackgroundSyncing,
                                 onLoadMore = { viewModel.loadMoreNearbyFeed() },

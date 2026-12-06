@@ -14,7 +14,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
@@ -23,6 +22,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,7 +31,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -55,12 +55,12 @@ import com.example.caprichometro.domain.model.UserProfile
 import com.example.caprichometro.domain.model.splitByDistanceRadius
 import com.example.caprichometro.infrastructure.ui.components.UserAvatar
 import com.example.caprichometro.infrastructure.util.ImageModelHelper
+import kotlinx.coroutines.flow.collect
 
 
 @Composable
 internal fun FeedItemsList(
     items: List<CapriceFeedItem>,
-    totalCount: Int,
     hasMore: Boolean,
     isBackgroundSyncing: Boolean,
     onLoadMore: () -> Unit,
@@ -84,9 +84,22 @@ internal fun FeedItemsList(
     onReportClick: ((CapriceFeedItem) -> Unit)? = null
 ) {
     val sections = remember(items) { splitByDistanceRadius(items) }
-    val showPaginationFooter = !isBackgroundSyncing &&
-        (hasMore || totalCount > HomeFeedViewModel.FEED_PAGE_SIZE)
     var selectedCommentItem by remember { mutableStateOf<CapriceFeedItem?>(null) }
+    val latestOnLoadMore = rememberUpdatedState(onLoadMore)
+    val lastCapriceIndex = items.lastIndex + if (sections.farItems.isNotEmpty()) 1 else 0
+
+    LaunchedEffect(listState, lastCapriceIndex, hasMore, isBackgroundSyncing) {
+        if (lastCapriceIndex < 0 || !hasMore || isBackgroundSyncing) return@LaunchedEffect
+
+        val prefetchIndex = (lastCapriceIndex - HomeFeedViewModel.FEED_PREFETCH_THRESHOLD + 1)
+            .coerceAtLeast(0)
+        snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1 }
+            .collect { lastVisibleIndex ->
+                if (lastVisibleIndex >= prefetchIndex) {
+                    latestOnLoadMore.value()
+                }
+            }
+    }
 
     LazyColumn(
         state = listState,
@@ -150,16 +163,6 @@ internal fun FeedItemsList(
             }
         }
 
-        if (showPaginationFooter) {
-            item(key = "feed_pagination_footer") {
-                FeedPaginationFooter(
-                    visibleCount = items.size,
-                    totalCount = totalCount,
-                    hasMore = hasMore,
-                    onLoadMore = onLoadMore
-                )
-            }
-        }
     }
 
     selectedCommentItem?.let { commentItem ->
@@ -220,70 +223,5 @@ private fun FarCapricesSectionHeader() {
             thickness = 1.dp,
             color = CardBorder
         )
-    }
-}
-
-@Composable
-private fun FeedPaginationFooter(
-    visibleCount: Int,
-    totalCount: Int,
-    hasMore: Boolean,
-    onLoadMore: () -> Unit
-) {
-    val remaining = (totalCount - visibleCount).coerceAtLeast(0)
-    val hasKnownRemaining = remaining > 0
-    val nextBatch = remaining.coerceAtMost(HomeFeedViewModel.FEED_PAGE_SIZE)
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 2.dp, bottom = 12.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(CardBg)
-            .border(1.dp, CardBorder, RoundedCornerShape(16.dp))
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            text = when {
-                !hasMore -> pluralStringResource(R.plurals.home_pagination_all_shown, visibleCount, visibleCount)
-                hasKnownRemaining -> pluralStringResource(R.plurals.home_pagination_showing, totalCount, visibleCount, totalCount)
-                else -> stringResource(R.string.home_pagination_showing_loaded, visibleCount)
-            },
-            color = TextSecondary,
-            fontSize = 12.sp,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-        )
-
-        if (hasMore) {
-            Spacer(modifier = Modifier.height(10.dp))
-            Button(
-                onClick = onLoadMore,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = LimeAccent.copy(alpha = 0.14f),
-                    contentColor = LimeAccent
-                ),
-                border = BorderStroke(1.dp, LimeAccent)
-            ) {
-                Text(
-                    text = if (hasKnownRemaining) {
-                        pluralStringResource(R.plurals.home_pagination_load_more, nextBatch, nextBatch)
-                    } else {
-                        stringResource(R.string.home_pagination_load_more_generic)
-                    },
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Icon(
-                    imageVector = Icons.Default.KeyboardArrowDown,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-        }
     }
 }
