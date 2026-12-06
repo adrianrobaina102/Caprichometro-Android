@@ -12,7 +12,7 @@ import com.example.caprichometro.domain.model.ProgressiveFeedBatch
 import com.example.caprichometro.domain.model.UserProfile
 import com.example.caprichometro.domain.repository.UserProfileRepository
 import com.example.caprichometro.domain.model.sortFriendsFeedItems
-import com.example.caprichometro.domain.model.sortedByFriendsFeedOrder
+import com.example.caprichometro.domain.model.sortedByFriendsFeedDate
 import com.example.caprichometro.domain.repository.DeviceLocationRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -172,9 +172,7 @@ class GetFriendsCapricesUseCase(
                                 ?: UserProfile(uid = candidate.caprice.userId, username = "usuario"),
                             approximateDistanceMeters = distance
                         )
-                    }.let { items ->
-                        if (fastLocation != null) sortFriendsFeedItems(items) else items
-                    }
+                    }.let { items -> sortFriendsFeedItems(items) }
                     send(
                         ProgressiveFeedBatch(
                             items = sliceItems,
@@ -421,13 +419,12 @@ class GetFriendsCapricesUseCase(
     ): ProgressiveFeedBatch? = withContext(defaultDispatcher) {
         val snapshot = cachedSnapshots[currentUserId] ?: return@withContext null
         val viewerLocation = FriendFeedDataHelper.resolveViewerLocationOrNull(locationRepository) ?: return@withContext null
-        val recalculated = sortedByFriendsFeedOrder(
+        val recalculated = sortedByFriendsFeedDate(
             items = snapshot.candidates.map { candidate ->
                 val authorProfile = candidate.fallbackAuthor ?: snapshot.resolvedProfiles[candidate.caprice.userId]
                 val distanceMeters = FriendFeedDataHelper.resolveDistanceMeters(viewerLocation, candidate.caprice, authorProfile)
                 candidate.copy(distanceMeters = distanceMeters)
             },
-            distanceOf = { it.distanceMeters },
             capriceOf = { it.caprice }
         )
         val safeLimit = visiblePageLimit.coerceAtLeast(DEFAULT_PAGE_SIZE)

@@ -7,7 +7,7 @@ import com.example.caprichometro.domain.model.FriendshipStatus
 import com.example.caprichometro.domain.model.NearbyCellGrid
 import com.example.caprichometro.domain.model.UserProfile
 import com.example.caprichometro.domain.model.sortFriendsFeedItems
-import com.example.caprichometro.domain.model.sortedByFriendsFeedOrder
+import com.example.caprichometro.domain.model.sortedByFriendsFeedDate
 import com.example.caprichometro.domain.repository.CapriceRepository
 import com.example.caprichometro.domain.repository.DeviceLocationRepository
 import com.example.caprichometro.domain.repository.FriendshipRepository
@@ -113,7 +113,7 @@ internal object FriendFeedDataHelper {
                     approximateDistanceMeters = distance
                 )
             }
-            val ordered = if (viewerLocation != null) sortFriendsFeedItems(items) else items
+            val ordered = sortFriendsFeedItems(items)
             return ordered to valid
         }
 
@@ -157,7 +157,7 @@ internal object FriendFeedDataHelper {
                 approximateDistanceMeters = distance
             )
         }
-        val ordered = if (viewerLocation != null) sortFriendsFeedItems(hydrated) else hydrated
+        val ordered = sortFriendsFeedItems(hydrated)
         return ordered to working
     }
 
@@ -183,9 +183,8 @@ internal object FriendFeedDataHelper {
                 )
             }
         }
-        return sortedByFriendsFeedOrder(
+        return sortedByFriendsFeedDate(
             items = raw,
-            distanceOf = { it.distanceMeters },
             capriceOf = { it.caprice }
         ).take(totalLimit.coerceAtLeast(1))
     }

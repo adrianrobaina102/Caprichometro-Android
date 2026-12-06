@@ -363,7 +363,7 @@ fun CapriceScreen(
                             answer1 = answer1.trim(),
                             answer2 = answer2.trim(),
                             imageBytes = imageBytes,
-                            visibleToUserIds = effectiveSelectedFriendIds.toList(),
+                            visibleToUserIds = if (selectAllFriends) null else effectiveSelectedFriendIds.toList(),
                             nearbyCell = if (capriceState.isNearbyDiscoveryEnabled) capriceState.preparedNearbyCell else null,
                             locationCell = capriceState.preparedLocationCell ?: capriceState.preparedNearbyCell,
                             price = parsedPrice
@@ -880,9 +880,8 @@ fun CapriceScreen(
             Spacer(modifier = Modifier.height(12.dp))
 
             val audienceTitle = when {
-                friends.isEmpty() -> stringResource(R.string.create_audience_no_friends)
-                selectAllFriends || effectiveSelectedFriendIds.size == friends.size ->
-                    stringResource(R.string.create_audience_all_friends, friends.size)
+                selectAllFriends && friends.isEmpty() -> stringResource(R.string.create_audience_no_friends)
+                selectAllFriends -> stringResource(R.string.create_audience_all_friends, friends.size)
                 effectiveSelectedFriendIds.isEmpty() -> stringResource(R.string.create_audience_zero_friends)
                 else -> pluralStringResource(
                     R.plurals.create_audience_some_friends,
@@ -892,7 +891,11 @@ fun CapriceScreen(
                 )
             }
             val audienceSubtitle = stringResource(
-                if (friends.isEmpty()) R.string.create_audience_sub_empty else R.string.create_audience_sub_pick
+                when {
+                    selectAllFriends -> R.string.create_audience_sub_all_friends
+                    friends.isEmpty() -> R.string.create_audience_sub_empty
+                    else -> R.string.create_audience_sub_pick
+                }
             )
 
             val chooseFriendsCd = stringResource(R.string.create_choose_friends_desc)

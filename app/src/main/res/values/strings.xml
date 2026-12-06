@@ -108,7 +108,7 @@
     <string name="create_add_photo_prompt">Hacer foto o elegir de la galería</string>
     <string name="create_duration_title">Duración límite: 5 minutos</string>
     <string name="create_duration_subtitle">Tras 5 min, la votación se cierra y se da el veredicto.</string>
-    <string name="create_audience_no_friends">Visible solo para ti (sin amigos aún)</string>
+    <string name="create_audience_no_friends">Solo tú por ahora</string>
     <string name="create_audience_all_friends">Visible para todos tus amigos (%1$d)</string>
     <string name="create_audience_zero_friends">Visible solo para ti (0 amigos)</string>
     <plurals name="create_audience_some_friends">
@@ -117,6 +117,7 @@
     </plurals>
     <string name="create_audience_sub_empty">Añade amigos para enviarles tus votaciones.</string>
     <string name="create_audience_sub_pick">Toca para elegir quién recibe este capricho.</string>
+    <string name="create_audience_sub_all_friends">Tus amigos actuales y los que aceptes después podrán verla.</string>
     <string name="create_general_title">Mostrar también en General</string>
     <string name="create_general_preparing">Preparando ubicación aproximada…</string>
     <string name="create_general_enabled">Activado · visible también en General</string>

@@ -395,9 +395,9 @@ fun HomeScreen(
                             }
                             FeedItemsList(
                                 items = state.feedItems,
-                                totalCount = state.totalFriendsFeedCount,
                                 hasMore = state.hasMoreFriendsFeed,
                                 isBackgroundSyncing = state.isFriendsBackgroundSyncing,
+                                showDistantSection = false,
                                 onLoadMore = { viewModel.loadMoreFriendsFeed() },
                                 nowMillis = nowMillis,
                                 closedPollResults = state.closedPollResults,
@@ -519,9 +519,9 @@ fun HomeScreen(
                             }
                             FeedItemsList(
                                 items = state.nearbyFeedItems,
-                                totalCount = state.totalNearbyFeedCount,
                                 hasMore = state.hasMoreNearbyFeed,
                                 isBackgroundSyncing = state.isNearbyBackgroundSyncing,
+                                showDistantSection = true,
                                 onLoadMore = { viewModel.loadMoreNearbyFeed() },
                                 nowMillis = nowMillis,
                                 closedPollResults = state.closedPollResults,

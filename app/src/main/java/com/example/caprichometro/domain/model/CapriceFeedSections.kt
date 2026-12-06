@@ -22,17 +22,12 @@ fun splitByDistanceRadius(items: List<CapriceFeedItem>): CapriceFeedSections {
     return CapriceFeedSections(localItems = localItems, farItems = farItems)
 }
 
-/**
- * Ordena elementos por criterio del feed de Amigos: `< 50 km` (o sin celda) antes que
- * `> 50 km`, y dentro de cada bloque por fecha descendente e ID estable.
- */
-fun <T> sortedByFriendsFeedOrder(
+/** Ordena el feed de Amigos cronológicamente, con ID estable para fechas iguales. */
+fun <T> sortedByFriendsFeedDate(
     items: List<T>,
-    distanceOf: (T) -> Double?,
     capriceOf: (T) -> Caprice
 ): List<T> = items.sortedWith(
-    compareBy<T> { NearbyCellGrid.isBeyondLocalRadius(distanceOf(it)) }
-        .thenByDescending { capriceOf(it).timestamp }
+    compareByDescending<T> { capriceOf(it).timestamp }
         .thenBy { capriceOf(it).id }
 )
 
@@ -49,14 +44,10 @@ fun <T> sortedByNearbyFeedOrder(
         .thenBy { capriceOf(it).id }
 )
 
-/**
- * Ordena el feed de Amigos manteniendo arriba los caprichos cercanos o sin ubicación
- * (`<= 50 km`) y agrupando abajo los más lejanos (`> 50 km`), ambos por fecha reciente descendente.
- */
+/** Ordena el feed de Amigos por publicación más reciente, sin priorizar la distancia. */
 fun sortFriendsFeedItems(items: List<CapriceFeedItem>): List<CapriceFeedItem> =
-    sortedByFriendsFeedOrder(
+    sortedByFriendsFeedDate(
         items = items,
-        distanceOf = { it.approximateDistanceMeters },
         capriceOf = { it.caprice }
     )
 
