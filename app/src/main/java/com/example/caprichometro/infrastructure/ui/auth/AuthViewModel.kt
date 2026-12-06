@@ -35,36 +35,70 @@ class AuthViewModel(
     private val getCurrentUserUseCase: GetCurrentUserUseCase
 ) : ViewModel() {
 
+    companion object {
+        internal const val MIN_REGISTRATION_AGE_YEARS = 13L
+    }
+
+    private val emailRegex = Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
+
     private val _state = MutableStateFlow(
         AuthState(isAuthSuccessful = getCurrentUserUseCase.execute() != null)
     )
     val state: StateFlow<AuthState> = _state.asStateFlow()
 
-    fun updateEmail(email: String) { _state.update { it.copy(email = email) } }
-    fun updatePassword(password: String) { _state.update { it.copy(password = password) } }
-    fun updateName(name: String) { _state.update { it.copy(name = name) } }
+    fun updateEmail(email: String) {
+        _state.update {
+            if (it.email != email) it.copy(email = email, errorMessage = null) else it
+        }
+    }
+
+    fun updatePassword(password: String) {
+        _state.update {
+            if (it.password != password) it.copy(password = password, errorMessage = null) else it
+        }
+    }
+
+    fun updateName(name: String) {
+        _state.update {
+            if (it.name != name) it.copy(name = name, errorMessage = null) else it
+        }
+    }
+
     fun clearError() { _state.update { it.copy(errorMessage = null) } }
-    fun updateBirthday(date: LocalDate) { _state.update { it.copy(birthday = date) } }
+
+    fun updateBirthday(date: LocalDate) {
+        _state.update {
+            if (it.birthday != date) it.copy(birthday = date, errorMessage = null) else it
+        }
+    }
+
+    private fun isValidEmail(email: String): Boolean {
+        val trimmed = email.trim()
+        val pattern = android.util.Patterns.EMAIL_ADDRESS
+        return pattern?.matcher(trimmed)?.matches() ?: emailRegex.matches(trimmed)
+    }
 
     fun signIn() {
         val currentState = _state.value
-        if (currentState.email.isBlank() || currentState.password.isBlank()) {
+        if (currentState.isSubmitting) return
+        val trimmedEmail = currentState.email.trim()
+        if (trimmedEmail.isBlank() || currentState.password.isBlank()) {
             _state.update { it.copy(errorMessage = "El email y la contraseña son obligatorios") }
             return
         }
 
-        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(currentState.email).matches()) {
+        if (!isValidEmail(trimmedEmail)) {
             _state.update { it.copy(errorMessage = "Por favor, introduce un correo electrónico válido") }
             return
         }
 
-        _state.update { it.copy(isSubmitting = true, errorMessage = null) }
+        _state.update { it.copy(email = trimmedEmail, isSubmitting = true, errorMessage = null) }
 
         viewModelScope.launch {
-            val result = signInUseCase.execute(currentState.email, currentState.password)
+            val result = signInUseCase.execute(trimmedEmail, currentState.password)
             result.fold(
-                onSuccess = { user ->
-                    _state.update { it.copy(isSubmitting = false, isAuthSuccessful = true) }
+                onSuccess = {
+                    _state.update { it.copy(password = "", isSubmitting = false, isAuthSuccessful = true) }
                 },
                 onFailure = { error ->
                     _state.update {
@@ -80,18 +114,27 @@ class AuthViewModel(
 
     fun register() {
         val currentState = _state.value
+        if (currentState.isSubmitting) return
+        val trimmedEmail = currentState.email.trim()
 
-        if (currentState.name.isBlank() || currentState.email.isBlank() || currentState.password.isBlank() || currentState.birthday == null) {
+        if (currentState.name.isBlank() || trimmedEmail.isBlank() || currentState.password.isBlank() || currentState.birthday == null) {
             _state.update { it.copy(errorMessage = "Todos los campos, incluida la fecha, son obligatorios") }
             return
         }
 
-        if (currentState.birthday.isAfter(java.time.LocalDate.now())) {
+        if (currentState.birthday.isAfter(LocalDate.now())) {
             _state.update { it.copy(errorMessage = "La fecha de nacimiento no puede ser en el futuro") }
             return
         }
 
-        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(currentState.email).matches()) {
+        if (currentState.birthday.isAfter(LocalDate.now().minusYears(MIN_REGISTRATION_AGE_YEARS))) {
+            _state.update {
+                it.copy(errorMessage = "Debes tener al menos $MIN_REGISTRATION_AGE_YEARS años para registrarte")
+            }
+            return
+        }
+
+        if (!isValidEmail(trimmedEmail)) {
             _state.update { it.copy(errorMessage = "Por favor, introduce un correo electrónico válido") }
             return
         }
@@ -101,17 +144,17 @@ class AuthViewModel(
             return
         }
 
-        _state.update { it.copy(isSubmitting = true, errorMessage = null) }
+        _state.update { it.copy(email = trimmedEmail, isSubmitting = true, errorMessage = null) }
 
         viewModelScope.launch {
             val result = registerUseCase.execute(
-                currentState.email,
+                trimmedEmail,
                 currentState.password,
                 currentState.name
             )
             result.fold(
-                onSuccess = { user ->
-                    _state.update { it.copy(isSubmitting = false, isAuthSuccessful = true) }
+                onSuccess = {
+                    _state.update { it.copy(password = "", isSubmitting = false, isAuthSuccessful = true) }
                 },
                 onFailure = { error ->
                     _state.update {
@@ -126,6 +169,7 @@ class AuthViewModel(
     }
 
     fun signInWithGoogle(context: Context) {
+        if (_state.value.isSubmitting) return
         viewModelScope.launch {
             _state.update { it.copy(isSubmitting = true, errorMessage = null) }
 
@@ -133,7 +177,7 @@ class AuthViewModel(
 
             result.fold(
                 onSuccess = {
-                    _state.update { it.copy(isSubmitting = false, isAuthSuccessful = true) }
+                    _state.update { it.copy(password = "", isSubmitting = false, isAuthSuccessful = true) }
                 },
                 onFailure = { exception ->
                     _state.update {
@@ -149,6 +193,10 @@ class AuthViewModel(
             signOutUseCase.execute()
             _state.update { AuthState(isAuthSuccessful = false) }
         }
+    }
+
+    fun clearSessionState() {
+        _state.value = AuthState(isAuthSuccessful = false)
     }
 
     fun deleteAccount(userId: String, username: String) {

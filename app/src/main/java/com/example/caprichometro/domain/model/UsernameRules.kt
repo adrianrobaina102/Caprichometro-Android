@@ -2,13 +2,13 @@ package com.example.caprichometro.domain.model
 
 object UsernameRules {
 
-    // <-- AÑADIR AQUÍ: Regla pura de normalización de username (sin dependencias externas)
     fun normalize(username: String): String {
         return username.trim().removePrefix("@").lowercase()
     }
 
     fun isValid(username: String): Boolean {
-        val regex = "^[a-zA-Z0-9_]{3,15}$".toRegex()
-        return regex.matches(username)
+        val normalized = normalize(username)
+        val regex = "^[a-z0-9_]{3,20}$".toRegex()
+        return regex.matches(normalized)
     }
 }
