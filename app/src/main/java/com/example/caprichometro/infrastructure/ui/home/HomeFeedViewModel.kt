@@ -100,6 +100,7 @@ class HomeFeedViewModel(
         internal const val NEARBY_CACHE_TTL_MS = 60_000L
         internal const val INITIAL_FAST_BATCH_SIZE = 5
         internal const val FEED_PAGE_SIZE = 10
+        internal const val FEED_PREFETCH_THRESHOLD = 5
         internal const val FRIENDS_FETCH_LIMIT = 200
         internal const val FEED_REVEAL_STEP_DELAY_MS = 60L
     }
