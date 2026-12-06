@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -16,6 +17,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -67,7 +69,8 @@ fun CapriceReportModal(
 
     ModalBottomSheet(
         onDismissRequest = { if (!isSubmitting) onDismiss() },
-        containerColor = SheetBg
+        containerColor = SheetBg,
+        dragHandle = { BottomSheetDefaults.DragHandle(width = 48.dp, color = Color(0xFF787880)) }
     ) {
         Column(
             modifier = Modifier
@@ -108,6 +111,7 @@ fun CapriceReportModal(
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .defaultMinSize(minHeight = 48.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .clickable(enabled = !isSubmitting, role = Role.RadioButton) {
                                 selectedReason = reason

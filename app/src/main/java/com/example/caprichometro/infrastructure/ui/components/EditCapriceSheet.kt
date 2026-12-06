@@ -15,6 +15,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -77,7 +78,8 @@ fun EditCapriceSheet(
 
     ModalBottomSheet(
         onDismissRequest = { if (!isSaving) onDismiss() },
-        containerColor = SheetBg
+        containerColor = SheetBg,
+        dragHandle = { BottomSheetDefaults.DragHandle(width = 48.dp, color = Color(0xFF787880)) }
     ) {
         Column(
             modifier = Modifier
