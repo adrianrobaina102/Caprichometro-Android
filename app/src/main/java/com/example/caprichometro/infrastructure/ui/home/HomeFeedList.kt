@@ -49,6 +49,7 @@ import com.example.caprichometro.application.usecase.voting.FeedPollResult
 import kotlin.math.roundToInt
 import com.example.caprichometro.domain.model.CapriceComment
 import com.example.caprichometro.domain.model.CapriceFeedItem
+import com.example.caprichometro.domain.model.CapriceFeedSections
 import com.example.caprichometro.domain.model.NearbyCellGrid
 import com.example.caprichometro.domain.model.PollTiming
 import com.example.caprichometro.domain.model.UserProfile
@@ -63,6 +64,7 @@ internal fun FeedItemsList(
     items: List<CapriceFeedItem>,
     hasMore: Boolean,
     isBackgroundSyncing: Boolean,
+    showDistantSection: Boolean,
     onLoadMore: () -> Unit,
     nowMillis: Long,
     closedPollResults: Map<String, FeedPollResult> = emptyMap(),
@@ -83,7 +85,13 @@ internal fun FeedItemsList(
     onDeleteComment: (suspend (String, String) -> Result<Unit>)? = null,
     onReportClick: ((CapriceFeedItem) -> Unit)? = null
 ) {
-    val sections = remember(items) { splitByDistanceRadius(items) }
+    val sections = remember(items, showDistantSection) {
+        if (showDistantSection) {
+            splitByDistanceRadius(items)
+        } else {
+            CapriceFeedSections(localItems = items, farItems = emptyList())
+        }
+    }
     var selectedCommentItem by remember { mutableStateOf<CapriceFeedItem?>(null) }
     val latestOnLoadMore = rememberUpdatedState(onLoadMore)
     val lastCapriceIndex = items.lastIndex + if (sections.farItems.isNotEmpty()) 1 else 0
@@ -107,7 +115,7 @@ internal fun FeedItemsList(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Sección < 50 km sin cabecera ni texto adicional
+        // En General se separan los lejanos; Amigos conserva el orden cronológico completo.
         items(
             items = sections.localItems,
             key = { "${it.author.uid}_${it.caprice.id}_${it.caprice.timestamp}" }

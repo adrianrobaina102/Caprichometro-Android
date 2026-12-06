@@ -218,7 +218,7 @@ class CapriceAudienceVisibilityTest {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
-    fun `GetFriendsCapricesUseCase calcula distancia en Amigos ordena menor de 50km antes de mayor de 50km y emite progresivo desde cache`() = runTest {
+    fun `GetFriendsCapricesUseCase ordena Amigos por fecha aunque tenga ubicacion y emite progresivo desde cache`() = runTest {
         val testDispatcher = StandardTestDispatcher(testScheduler)
         val madrid = ApproximateLocation(40.4168, -3.7038)
         val madridCell = NearbyCellGrid.cellId(madrid)
@@ -294,8 +294,8 @@ class CapriceAudienceVisibilityTest {
         val finalBatch = batches.last()
         assertThat(finalBatch.isComplete).isTrue()
         assertThat(finalBatch.isFromCache).isFalse()
-        // Los <= 50 km o sin ubicación van arriba por fecha (c_legacy, c_cache); > 50 km va debajo (c_far)
-        assertThat(finalBatch.items.map { it.caprice.id }).containsExactly("c_legacy", "c_cache", "c_far")
+        // Amigos siempre usa fecha descendente, incluso cuando hay distancias disponibles.
+        assertThat(finalBatch.items.map { it.caprice.id }).containsExactly("c_far", "c_legacy", "c_cache")
 
         val sections = splitByDistanceRadius(finalBatch.items)
         assertThat(sections.localItems.map { it.caprice.id }).containsExactly("c_legacy", "c_cache")
