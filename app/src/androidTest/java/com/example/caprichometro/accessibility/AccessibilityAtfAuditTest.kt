@@ -79,9 +79,9 @@ class AccessibilityAtfAuditTest {
             CaprichometroTheme(darkTheme = true, dynamicColor = false) {
                 FeedItemsList(
                     items = listOf(item),
-                    totalCount = 1,
                     hasMore = false,
                     isBackgroundSyncing = false,
+                    showDistantSection = false,
                     onLoadMore = {},
                     nowMillis = now,
                     onSelectFeedItem = {},
