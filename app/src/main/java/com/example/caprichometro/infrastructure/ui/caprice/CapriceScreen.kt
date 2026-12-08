@@ -2,6 +2,7 @@ package com.example.caprichometro.infrastructure.ui.caprice
 
 import com.example.caprichometro.domain.model.Caprice
 import com.example.caprichometro.domain.model.CapriceCategory
+import com.google.firebase.firestore.FirebaseFirestoreException
 
 import android.content.Context
 import android.content.Intent
@@ -390,8 +391,14 @@ fun CapriceScreen(
                             )
                             onNavigateToActivePoll()
                         } else {
-                            saveErrorMessage = saveResult.exceptionOrNull()?.message
-                                ?: saveErrorTitleText
+                            val saveError = saveResult.exceptionOrNull()
+                            saveErrorMessage = if (saveError is FirebaseFirestoreException &&
+                                saveError.code == FirebaseFirestoreException.Code.PERMISSION_DENIED
+                            ) {
+                                resources.getString(R.string.create_save_denied_check_clock)
+                            } else {
+                                saveError?.message ?: saveErrorTitleText
+                            }
                         }
                     }
                 }

@@ -259,6 +259,7 @@
     <string name="poll_vote_rectify_subtitle">Tap your new choice above before the poll closes.</string>
     <string name="fallback_username">user</string>
     <string name="offline_banner_message">Offline · Showing cached data</string>
+    <string name="create_save_denied_check_clock">Could not publish. Check your phone’s automatic date and time. If they are correct, check your permissions.</string>
     <string name="create_save_error_title">Could not save your poll</string>
     <string name="profile_photo_updated_toast">Profile photo updated</string>
     <string name="profile_photo_error_toast">Could not process the image</string>
