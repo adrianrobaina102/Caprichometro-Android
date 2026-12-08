@@ -398,4 +398,59 @@ object AppIcons {
             }
         }
     }
+
+    val CommentBubble: ImageVector by lazy {
+        materialIcon(name = "Outlined.CommentBubble") {
+            materialPath {
+                // Compact outline speech bubble built from filled strokes.
+                moveTo(4.0f, 3.0f)
+                lineTo(20.0f, 3.0f)
+                lineTo(21.0f, 4.0f)
+                lineTo(21.0f, 5.0f)
+                lineTo(3.0f, 5.0f)
+                lineTo(3.0f, 4.0f)
+                close()
+
+                moveTo(19.0f, 4.0f)
+                lineTo(21.0f, 4.0f)
+                lineTo(21.0f, 16.0f)
+                lineTo(19.0f, 16.0f)
+                close()
+
+                moveTo(4.0f, 14.0f)
+                lineTo(19.0f, 14.0f)
+                lineTo(19.0f, 16.0f)
+                lineTo(10.0f, 16.0f)
+                lineTo(4.0f, 21.0f)
+                close()
+
+                moveTo(3.0f, 4.0f)
+                lineTo(5.0f, 4.0f)
+                lineTo(5.0f, 17.0f)
+                lineTo(3.0f, 19.0f)
+                close()
+            }
+        }
+    }
+
+
+    val MoreHorizontal: ImageVector by lazy {
+        materialIcon(name = "Filled.MoreHorizontal") {
+            materialPath {
+                moveTo(7.0f, 12.0f)
+                arcToRelative(2.0f, 2.0f, 0.0f, true, true, -4.0f, 0.0f)
+                arcToRelative(2.0f, 2.0f, 0.0f, true, true, 4.0f, 0.0f)
+                close()
+                moveTo(14.0f, 12.0f)
+                arcToRelative(2.0f, 2.0f, 0.0f, true, true, -4.0f, 0.0f)
+                arcToRelative(2.0f, 2.0f, 0.0f, true, true, 4.0f, 0.0f)
+                close()
+                moveTo(21.0f, 12.0f)
+                arcToRelative(2.0f, 2.0f, 0.0f, true, true, -4.0f, 0.0f)
+                arcToRelative(2.0f, 2.0f, 0.0f, true, true, 4.0f, 0.0f)
+                close()
+            }
+        }
+    }
+
 }

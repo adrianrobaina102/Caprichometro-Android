@@ -16,7 +16,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -60,9 +59,11 @@ import com.example.caprichometro.infrastructure.ui.components.EditCapriceSheet
 import com.example.caprichometro.infrastructure.ui.components.FullScreenImageViewer
 import com.example.caprichometro.infrastructure.ui.components.PollVotersButton
 import com.example.caprichometro.infrastructure.ui.components.PollVotersSheet
+import com.example.caprichometro.infrastructure.ui.components.AppIcons
 import com.example.caprichometro.infrastructure.ui.components.UserAvatar
 import com.example.caprichometro.infrastructure.ui.components.localizedUiMessage
 import com.example.caprichometro.infrastructure.ui.home.CapriceCommentsModalSheet
+import com.example.caprichometro.infrastructure.ui.home.localizedCapriceType
 import androidx.compose.material.icons.filled.Search
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -265,7 +266,7 @@ fun ActivePollScreen(
     val headerTitle = if (isFriendPoll && cleanAuthor != null) {
         stringResource(R.string.poll_friend_title, cleanAuthor)
     } else {
-        stringResource(R.string.poll_own_title)
+        stringResource(R.string.poll_detail_own_title)
     }
     val avatarUsername = cleanAuthor
         ?: caprice?.userId?.takeIf { it.isNotBlank() }
@@ -304,29 +305,14 @@ fun ActivePollScreen(
                         .semantics { heading() },
                     textAlign = TextAlign.Center
                 )
-                val openAuthorLabel = cleanAuthor?.let { stringResource(R.string.feed_open_author_profile_action, it) }
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .then(
-                            if (authorTapAction != null) {
-                                Modifier.clickable(
-                                    role = Role.Button,
-                                    onClickLabel = openAuthorLabel
-                                ) { authorTapAction() }
-                            } else Modifier
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    UserAvatar(
-                        photoUrl = authorPhotoUrl.orEmpty(),
-                        username = avatarUsername,
-                        size = 32.dp,
-                        backgroundColor = LimeGreen,
-                        fontSize = 14.sp,
-                        decorative = true
-                    )
+                if (viewModel != null && activeCaprice != null) {
+                    IconButton(onClick = { showCommentsSheet = true }) {
+                        Icon(
+                            imageVector = AppIcons.CommentBubble,
+                            contentDescription = stringResource(R.string.comments_button_label),
+                            tint = Color.White
+                        )
+                    }
                 }
                 if (viewModel != null && activeCaprice != null) {
                     val canEditCaprice = !isFriendPoll &&
@@ -335,7 +321,7 @@ fun ActivePollScreen(
                     Box {
                         IconButton(onClick = { showOverflowMenu = true }) {
                             Icon(
-                                imageVector = Icons.Default.MoreVert,
+                                imageVector = AppIcons.MoreHorizontal,
                                 contentDescription = stringResource(
                                     if (isFriendPoll) R.string.caprice_report_action else R.string.poll_delete_button
                                 ),
@@ -392,195 +378,85 @@ fun ActivePollScreen(
             Spacer(modifier = Modifier.height(8.dp))
 
             val isPublicNearby = !caprice?.nearbyCell.isNullOrBlank()
-            val rawType = caprice?.type.orEmpty()
-            val localizedType = when {
-                rawType.contains("compra", ignoreCase = true) -> stringResource(R.string.type_compra)
-                rawType.contains("plan", ignoreCase = true) -> stringResource(R.string.type_plan)
-                rawType.contains("ropa", ignoreCase = true) -> stringResource(R.string.category_ropa)
-                rawType.isNotBlank() -> rawType
-                else -> stringResource(R.string.poll_fallback_type)
+            val activeType = localizedCapriceType(
+                context,
+                activeCaprice?.type ?: stringResource(R.string.poll_fallback_type)
+            )
+            val activeAuthorName = if (isFriendPoll) {
+                cleanAuthor?.let { "@" + it } ?: stringResource(R.string.poll_detail_own_title)
+            } else {
+                stringResource(R.string.poll_detail_own_title)
             }
-            val localizedTypeUpper = localizedType.uppercase(Locale.getDefault())
-            val openAuthorPillLabel = cleanAuthor?.let { stringResource(R.string.feed_open_author_profile_action, it) }
-            Box(
-                modifier = Modifier
-                    .defaultMinSize(minHeight = 48.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(Color(0xFF1A1A1A), RoundedCornerShape(50))
-                    .then(
-                        if (authorTapAction != null) {
-                            Modifier.clickable(
-                                role = Role.Button,
-                                onClickLabel = openAuthorPillLabel
-                            ) { authorTapAction() }
-                        } else {
-                            Modifier
-                        }
-                    )
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = when {
-                        isFriendPoll && cleanAuthor != null -> "@$cleanAuthor · $localizedTypeUpper"
-                        isFriendPoll -> localizedTypeUpper
-                        isPublicNearby -> stringResource(R.string.poll_audience_general_type, localizedTypeUpper)
-                        else -> stringResource(R.string.poll_audience_friends_only)
-                    },
-                    color = TextGray,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold
-                )
+            val openAuthorLabel = cleanAuthor?.let {
+                stringResource(R.string.feed_open_author_profile_action, it)
             }
-
-            CapriceLocationPill(
-                distanceMeters = vmState?.approximateDistanceMeters ?: approximateDistanceMeters,
-                placeName = vmState?.approximatePlaceName,
+            PollAuthorHeader(
+                displayName = activeAuthorName,
+                avatarUsername = avatarUsername,
+                photoUrl = authorPhotoUrl,
+                locationDistanceMeters = vmState?.approximateDistanceMeters ?: approximateDistanceMeters,
+                locationPlaceName = vmState?.approximatePlaceName,
                 isResolvingPlaceName = vmState?.isResolvingPlaceName == true,
-                hasDistanceCell = !caprice?.effectiveDistanceCell(authorLocationCell).isNullOrBlank()
+                hasDistanceCell = !activeCaprice?.effectiveDistanceCell(authorLocationCell).isNullOrBlank(),
+                openProfileLabel = openAuthorLabel,
+                onOpenProfile = authorTapAction
             )
 
-            caprice?.price?.let { capricePrice ->
-                Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(20.dp))
+            Text(
+                text = questionText,
+                color = Color.White,
+                fontSize = 25.sp,
+                lineHeight = 31.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Start,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(LimeGreen.copy(alpha = 0.14f))
-                        .border(1.dp, LimeGreen.copy(alpha = 0.45f), RoundedCornerShape(50))
-                        .padding(horizontal = 12.dp, vertical = 5.dp)
+                        .background(Color(0xFF1C1C1E), RoundedCornerShape(50))
+                        .padding(horizontal = 14.dp, vertical = 7.dp)
                 ) {
                     Text(
-                        text = CapricePrice.formatEuros(capricePrice),
-                        color = LimeGreen,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold
+                        text = activeType,
+                        color = Color.White,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            val timerRemainingMillis = when (currentPollState) {
-                is PollState.Active -> currentPollState.remainingMillis
-                is PollState.Voted -> currentPollState.remainingMillis
-                is PollState.Author -> currentPollState.remainingMillis
-                else -> 0L
-            }
-            val countdownCd = if (isPollExpired) {
-                stringResource(R.string.poll_countdown_expired_cd)
-            } else {
-                val mins = ((timerRemainingMillis / 1000L) / 60L).toInt()
-                val secs = ((timerRemainingMillis / 1000L) % 60L).toInt()
-                stringResource(R.string.poll_countdown_cd, mins, secs)
-            }
-            Text(
-                text = timeDisplay,
-                color = if (isPollExpired) TextGray else LimeGreen,
-                fontSize = 80.sp,
-                fontWeight = FontWeight.Bold,
-                lineHeight = 80.sp,
-                modifier = Modifier.semantics { contentDescription = countdownCd }
-            )
-            Text(
-                text = when {
-                    isPollExpired -> stringResource(R.string.poll_status_closed_final)
-                    currentPollState is PollState.Voted -> stringResource(R.string.poll_status_vote_saved)
-                    currentPollState is PollState.Author -> if (isPublicNearby) {
-                        stringResource(R.string.poll_status_community_voting)
-                    } else {
-                        stringResource(R.string.poll_status_friends_voting)
-                    }
-                    isFriendPoll -> stringResource(R.string.poll_status_pick_option)
-                    else -> if (isPublicNearby) {
-                        stringResource(R.string.poll_subtitle_community_opine)
-                    } else {
-                        stringResource(R.string.poll_subtitle_friends_opine)
-                    }
-                },
-                color = if (isPollExpired || currentPollState is PollState.Voted) LimeGreen else TextGray,
-                fontSize = 14.sp,
-                fontWeight = if (isPollExpired || currentPollState is PollState.Voted) FontWeight.SemiBold else FontWeight.Normal
-            )
-
-            // Hora explícita local de cierre acordada ("Cierra a las HH:mm" / "Cerró a las HH:mm")
-            val closeTimeFormatted = remember(caprice?.timestamp) {
-                if (caprice != null && caprice.timestamp > 0L) {
-                    val closeTimestamp = PollTiming.calculateTriggerTime(caprice.timestamp)
-                    SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(closeTimestamp))
-                } else null
-            }
-            if (closeTimeFormatted != null) {
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = stringResource(
-                        if (isPollExpired) R.string.poll_closed_at else R.string.poll_closes_at,
-                        closeTimeFormatted
-                    ),
-                    color = TextGray.copy(alpha = 0.85f),
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium
-                )
-            }
-
-            // Banner explicativo y visual del veredicto si la votación ya cerró
-            if (isPollExpired) {
-                val verdict = (currentPollState as? PollState.Expired)?.verdictResult
-                val headline = verdict?.headline ?: stringResource(R.string.poll_expired_headline_fallback)
-                val subtitle = verdict?.subtitle ?: stringResource(R.string.poll_expired_subtitle_fallback)
-
-                Spacer(modifier = Modifier.height(18.dp))
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF1E2815)),
-                    border = BorderStroke(1.dp, LimeGreen.copy(alpha = 0.7f)),
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
+                activeCaprice?.price?.let { capricePrice ->
+                    Box(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                            .clip(RoundedCornerShape(50))
+                            .background(LimeGreen.copy(alpha = 0.14f))
+                            .border(1.dp, LimeGreen.copy(alpha = 0.45f), RoundedCornerShape(50))
+                            .padding(horizontal = 12.dp, vertical = 7.dp)
                     ) {
                         Text(
-                            text = headline,
+                            text = CapricePrice.formatEuros(capricePrice),
                             color = LimeGreen,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold
                         )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = subtitle,
-                            color = Color.White.copy(alpha = 0.9f),
-                            fontSize = 13.sp,
-                            textAlign = TextAlign.Center
-                        )
-                        if (!isFriendPoll) {
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Button(
-                                onClick = onTimerFinished,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = LimeGreen,
-                                    contentColor = Color.Black
-                                ),
-                                shape = RoundedCornerShape(10.dp)
-                            ) {
-                                Text(stringResource(R.string.poll_view_verdict_cta), fontWeight = FontWeight.Bold)
-                            }
-                        }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
-
-            if (!caprice?.imageUrl.isNullOrBlank()) {
+            if (!activeCaprice?.imageUrl.isNullOrBlank()) {
                 val enlargePhotoCd = stringResource(R.string.poll_enlarge_photo_cd)
+                Spacer(modifier = Modifier.height(18.dp))
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(260.dp)
-                        .clip(RoundedCornerShape(16.dp))
+                        .height(340.dp)
+                        .clip(RoundedCornerShape(20.dp))
                         .background(Color(0xFF1C1C1E))
                         .clickable(
                             role = Role.Button,
@@ -593,19 +469,6 @@ fun ActivePollScreen(
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
                     )
-                    Box(
-                        modifier = Modifier
-                            .padding(12.dp)
-                            .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(50))
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
-                    ) {
-                        Text(
-                            text = localizedType,
-                            color = Color.White,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
@@ -623,19 +486,91 @@ fun ActivePollScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            val timerRemainingMillis = when (currentPollState) {
+                is PollState.Active -> currentPollState.remainingMillis
+                is PollState.Voted -> currentPollState.remainingMillis
+                is PollState.Author -> currentPollState.remainingMillis
+                else -> 0L
+            }
+            val countdownCd = if (isPollExpired) {
+                stringResource(R.string.poll_countdown_expired_cd)
+            } else {
+                val mins = ((timerRemainingMillis / 1000L) / 60L).toInt()
+                val secs = ((timerRemainingMillis / 1000L) % 60L).toInt()
+                stringResource(R.string.poll_countdown_cd, mins, secs)
+            }
+            val timerSubtitle = when {
+                isPollExpired -> stringResource(R.string.poll_status_closed_final)
+                currentPollState is PollState.Voted -> stringResource(R.string.poll_status_vote_saved)
+                currentPollState is PollState.Author -> if (isPublicNearby) {
+                    stringResource(R.string.poll_status_community_voting)
+                } else {
+                    stringResource(R.string.poll_status_friends_voting)
+                }
+                isFriendPoll -> stringResource(R.string.poll_status_pick_option)
+                else -> if (isPublicNearby) {
+                    stringResource(R.string.poll_subtitle_community_opine)
+                } else {
+                    stringResource(R.string.poll_subtitle_friends_opine)
+                }
+            }
 
-            Text(
-                text = questionText,
-                color = Color.White,
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Start,
-                modifier = Modifier.fillMaxWidth()
-            )
+            Spacer(modifier = Modifier.height(22.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(Color(0xFF151515))
+                    .padding(horizontal = 16.dp, vertical = 18.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = com.example.caprichometro.infrastructure.ui.components.AppIcons.Schedule,
+                    contentDescription = null,
+                    tint = LimeGreen,
+                    modifier = Modifier.size(24.dp)
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(
+                            if (isPollExpired) R.string.result_badge_closed else R.string.poll_status_in_progress
+                        ),
+                        color = LimeGreen,
+                        fontSize = 13.sp,
+                        letterSpacing = 1.2.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(5.dp))
+                    Text(
+                        text = timerSubtitle,
+                        color = TextGray,
+                        fontSize = 14.sp
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = timeDisplay,
+                    color = Color.White,
+                    fontSize = 48.sp,
+                    lineHeight = 52.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    modifier = Modifier.semantics { contentDescription = countdownCd }
+                )
+            }
+
+            Spacer(modifier = Modifier.height(22.dp))
 
             if (caprice != null && (caprice.answer1.isNotBlank() || caprice.answer2.isNotBlank())) {
-                Spacer(modifier = Modifier.height(20.dp))
+                Text(
+                    text = stringResource(R.string.action_options),
+                    color = Color.White,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.fillMaxWidth().semantics { heading() }
+                )
+                Spacer(modifier = Modifier.height(12.dp))
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -856,23 +791,6 @@ fun ActivePollScreen(
                     voterProfiles = vmState?.voterProfiles.orEmpty(),
                     onDismiss = { showVotersSheet = false }
                 )
-            }
-
-            if (viewModel != null && activeCaprice != null) {
-                Spacer(modifier = Modifier.height(12.dp))
-                OutlinedButton(
-                    onClick = { showCommentsSheet = true },
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, OptionCardBorder),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = stringResource(R.string.comments_button_label),
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp
-                    )
-                }
             }
 
             Spacer(modifier = Modifier.height(24.dp))

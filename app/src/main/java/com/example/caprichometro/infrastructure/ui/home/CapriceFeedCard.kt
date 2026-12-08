@@ -16,7 +16,6 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -54,6 +53,7 @@ import com.example.caprichometro.domain.model.NearbyCellGrid
 import com.example.caprichometro.domain.model.PollTiming
 import com.example.caprichometro.domain.model.UserProfile
 import com.example.caprichometro.domain.model.splitByDistanceRadius
+import com.example.caprichometro.infrastructure.ui.components.AppIcons
 import com.example.caprichometro.infrastructure.ui.components.UserAvatar
 import com.example.caprichometro.infrastructure.util.ImageModelHelper
 
@@ -98,9 +98,6 @@ internal fun CapriceFeedCard(
         if (caprice.hasImage && effectiveImageUrl.isBlank()) {
             onRequestCapriceImage(caprice)
         }
-    }
-    val relativeTime = remember(caprice.timestamp, nowMillis, context) {
-        formatRelativeTime(context, caprice.timestamp, nowMillis)
     }
     val statusText = remember(caprice.timestamp, nowMillis, context) {
         formatPollStatus(context, caprice.timestamp, nowMillis)
@@ -174,7 +171,7 @@ internal fun CapriceFeedCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "$typeDisplay • $relativeTime",
+                        text = typeDisplay,
                         color = TextSecondary,
                         fontSize = 11.sp,
                         maxLines = 1,
@@ -229,7 +226,7 @@ internal fun CapriceFeedCard(
                         modifier = Modifier.size(32.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.MoreVert,
+                            imageVector = AppIcons.MoreHorizontal,
                             contentDescription = stringResource(R.string.caprice_report_action),
                             tint = TextSecondary,
                             modifier = Modifier.size(18.dp)

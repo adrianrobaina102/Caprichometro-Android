@@ -505,13 +505,19 @@ fun CapriceScreen(
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = stringResource(
-                                if (capriceState.isNearbyDiscoveryEnabled && !capriceState.preparedNearbyCell.isNullOrBlank()) {
-                                    R.string.create_submit_general
-                                } else {
-                                    R.string.create_submit_friends
+                            text = when {
+                                capriceState.isNearbyDiscoveryEnabled && !capriceState.preparedNearbyCell.isNullOrBlank() ->
+                                    stringResource(R.string.create_submit_general)
+                                (if (selectAllFriends) friends.size else effectiveSelectedFriendIds.size) > 0 -> {
+                                    val selectedCount = if (selectAllFriends) friends.size else effectiveSelectedFriendIds.size
+                                    pluralStringResource(
+                                        R.plurals.create_submit_friends_count,
+                                        selectedCount,
+                                        selectedCount
+                                    )
                                 }
-                            ),
+                                else -> stringResource(R.string.create_submit_friends)
+                            },
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp
                         )
@@ -868,27 +874,18 @@ fun CapriceScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(DarkSurface, RoundedCornerShape(12.dp))
-                    .padding(14.dp)
-                    .semantics(mergeDescendants = true) {},
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(AppIcons.Schedule, contentDescription = null, tint = LimeGreen)
-                Spacer(modifier = Modifier.width(12.dp))
-                Column {
-                    Text(text = stringResource(R.string.create_duration_title), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    Text(text = stringResource(R.string.create_duration_subtitle), color = TextGray, fontSize = 12.sp)
-                }
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = stringResource(R.string.create_audience_section_title),
+                color = Color.White,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 20.sp,
+                modifier = Modifier.semantics { heading() }
+            )
+            Spacer(modifier = Modifier.height(10.dp))
 
             val audienceTitle = when {
                 selectAllFriends && friends.isEmpty() -> stringResource(R.string.create_audience_no_friends)
-                selectAllFriends -> stringResource(R.string.create_audience_all_friends, friends.size)
+                selectAllFriends -> stringResource(R.string.create_audience_all_friends)
                 effectiveSelectedFriendIds.isEmpty() -> stringResource(R.string.create_audience_zero_friends)
                 else -> pluralStringResource(
                     R.plurals.create_audience_some_friends,
@@ -901,6 +898,7 @@ fun CapriceScreen(
                 when {
                     selectAllFriends -> R.string.create_audience_sub_all_friends
                     friends.isEmpty() -> R.string.create_audience_sub_empty
+                    effectiveSelectedFriendIds.isEmpty() -> R.string.create_audience_sub_private
                     else -> R.string.create_audience_sub_pick
                 }
             )
@@ -909,25 +907,27 @@ fun CapriceScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(18.dp))
                     .background(DarkSurface)
+                    .border(1.dp, Color(0xFF65656E), RoundedCornerShape(18.dp))
                     .clickable(
                         role = Role.Button,
                         onClickLabel = chooseFriendsCd
                     ) { showAudienceSheet = true }
-                    .padding(14.dp),
+                    .padding(horizontal = 18.dp, vertical = 16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(AppIcons.Group, contentDescription = null, tint = LimeGreen)
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(text = audienceTitle, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    Text(text = audienceSubtitle, color = TextGray, fontSize = 12.sp)
+                Icon(AppIcons.Group, contentDescription = null, tint = LimeGreen, modifier = Modifier.size(32.dp))
+                Spacer(modifier = Modifier.width(14.dp))
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(text = audienceTitle, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+                    Text(text = audienceSubtitle, color = TextGray, fontSize = 14.sp, lineHeight = 20.sp)
                 }
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = null,
-                    tint = TextGray
+                    tint = TextGray,
+                    modifier = Modifier.size(28.dp)
                 )
             }
 
@@ -936,9 +936,10 @@ fun CapriceScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(18.dp))
                     .background(DarkSurface)
-                    .padding(14.dp)
+                    .border(1.dp, Color(0xFF65656E), RoundedCornerShape(18.dp))
+                    .padding(16.dp)
             ) {
                 val generalToggleEnabled = !isSubmitting && !capriceState.isPreparingNearbyLocation
                 Row(
@@ -953,25 +954,20 @@ fun CapriceScreen(
                         ),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Default.LocationOn, contentDescription = null, tint = LimeGreen)
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Default.LocationOn, contentDescription = null, tint = LimeGreen, modifier = Modifier.size(32.dp))
+                    Spacer(modifier = Modifier.width(14.dp))
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
                             text = stringResource(R.string.create_general_title),
                             color = Color.White,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 18.sp
                         )
                         Text(
-                            text = stringResource(
-                                when {
-                                    capriceState.isPreparingNearbyLocation -> R.string.create_general_preparing
-                                    capriceState.isNearbyDiscoveryEnabled -> R.string.create_general_enabled
-                                    else -> R.string.create_general_default_off
-                                }
-                            ),
+                            text = stringResource(R.string.create_general_description),
                             color = TextGray,
-                            fontSize = 11.sp
+                            fontSize = 14.sp,
+                            lineHeight = 20.sp
                         )
                     }
                     Switch(
@@ -986,14 +982,6 @@ fun CapriceScreen(
                         )
                     )
                 }
-
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = stringResource(R.string.create_general_description),
-                    color = TextGray,
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp
-                )
 
                 if (capriceState.isPreparingNearbyLocation) {
                     Spacer(modifier = Modifier.height(10.dp))
@@ -1058,6 +1046,62 @@ fun CapriceScreen(
                             Text(stringResource(R.string.action_open_app_settings), color = Color.White, fontSize = 12.sp)
                         }
                     }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(DarkSurface, RoundedCornerShape(18.dp))
+                    .padding(horizontal = 18.dp, vertical = 16.dp)
+                    .semantics(mergeDescendants = true) {},
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(AppIcons.Schedule, contentDescription = null, tint = LimeGreen, modifier = Modifier.size(32.dp))
+                Spacer(modifier = Modifier.width(14.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = stringResource(R.string.create_duration_title),
+                        color = Color.White,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 18.sp
+                    )
+                    Text(
+                        text = stringResource(R.string.create_duration_subtitle),
+                        color = TextGray,
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(DarkSurface, RoundedCornerShape(18.dp))
+                    .padding(horizontal = 18.dp, vertical = 16.dp)
+                    .semantics(mergeDescendants = true) {},
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(AppIcons.Group, contentDescription = null, tint = LimeGreen, modifier = Modifier.size(32.dp))
+                Spacer(modifier = Modifier.width(14.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = stringResource(R.string.create_audience_selected_title),
+                        color = Color.White,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 18.sp
+                    )
+                    Text(
+                        text = audienceSubtitle,
+                        color = TextGray,
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp
+                    )
                 }
             }
 
