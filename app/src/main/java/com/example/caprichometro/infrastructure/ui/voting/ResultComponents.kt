@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -71,47 +72,64 @@ fun ResultBar(
     isWinner: Boolean,
     modifier: Modifier = Modifier
 ) {
-    Column(
+    val shape = RoundedCornerShape(14.dp)
+    val progress = percentage.coerceIn(0, 100) / 100f
+    val progressColor = LimeGreen.copy(alpha = if (isWinner) 0.32f else 0.20f)
+
+    Box(
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(if (isWinner) LimeGreen.copy(alpha = 0.14f) else Color(0xFF1A1A1D))
+            .clip(shape)
+            .background(Color(0xFF1A1A1D))
+            .drawBehind {
+                if (progress > 0f) {
+                    drawRect(
+                        color = progressColor,
+                        size = size.copy(width = size.width * progress)
+                    )
+                }
+            }
             .border(
                 width = if (isWinner) 2.dp else 1.dp,
                 color = if (isWinner) LimeGreen else Color(0xFF2C2C30),
-                shape = RoundedCornerShape(14.dp)
+                shape = shape
             )
-            .padding(horizontal = 14.dp, vertical = 12.dp)
             .semantics(mergeDescendants = true) {}
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 10.dp)
         ) {
-            if (isWinner) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (isWinner) {
+                    Text(
+                        text = stringResource(R.string.result_winner_label),
+                        color = LimeGreen,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                } else {
+                    Spacer(modifier = Modifier.width(1.dp))
+                }
                 Text(
-                    text = stringResource(R.string.poll_winner_badge),
-                    color = LimeGreen,
-                    fontSize = 10.sp,
+                    text = "$percentage%",
+                    color = if (isWinner || percentage > 0) LimeGreen else Color.White,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
                 )
-            } else {
-                Spacer(modifier = Modifier.width(1.dp))
             }
+            Spacer(modifier = Modifier.height(5.dp))
             Text(
-                text = "$percentage%",
-                color = if (isWinner || percentage > 0) LimeGreen else Color.White,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold
+                text = answerText,
+                color = Color.White,
+                fontSize = 15.sp,
+                fontWeight = if (isWinner) FontWeight.Bold else FontWeight.SemiBold
             )
         }
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = answerText,
-            color = Color.White,
-            fontSize = 15.sp,
-            fontWeight = if (isWinner) FontWeight.Bold else FontWeight.SemiBold
-        )
     }
 }
 
@@ -142,22 +160,13 @@ internal fun FinalDecisionCard(
     ) {
         when {
             finalDecision != null && !(isAuthor && isRectifying) -> {
-                val label = if (finalDecision == 1) "A" else "B"
                 val answerText = if (finalDecision == 1) caprice.answer1 else caprice.answer2
                 Text(
-                    text = stringResource(if (isAuthor) R.string.result_decision_your_final else R.string.result_decision_author_final),
+                    text = stringResource(R.string.result_decision_your_final) + ": «" + answerText + "»",
                     color = LimeGreen,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.semantics { heading() }
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = "$label · $answerText",
-                    color = Color.White,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.semantics { heading(); liveRegion = LiveRegionMode.Polite }
                 )
                 if (isAuthor) {
                     Spacer(modifier = Modifier.height(12.dp))

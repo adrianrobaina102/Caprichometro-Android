@@ -56,13 +56,76 @@ internal fun PollVotersButton(
     votes: List<Vote>,
     voterProfiles: Map<String, UserProfile>,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    resultStyle: Boolean = false
 ) {
     if (votes.isEmpty()) return
     val recentVoters = remember(votes) {
         votes.sortedByDescending { it.timestamp }
             .distinctBy { it.voterId }
             .take(4)
+    }
+
+    if (resultStyle) {
+        Row(
+            modifier = modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = 60.dp)
+                .clip(RoundedCornerShape(24.dp))
+                .background(VotersCardBg)
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(92.dp)
+                    .height(32.dp)
+            ) {
+                recentVoters.forEachIndexed { index, vote ->
+                    val profile = voterProfiles[vote.voterId]
+                    val username = profile?.username?.takeIf { it.isNotBlank() } ?: "?"
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .offset(x = (index * 19).dp)
+                            .border(1.5.dp, VotersCardBg, CircleShape)
+                    ) {
+                        UserAvatar(
+                            photoUrl = profile?.photoUrl.orEmpty(),
+                            username = username,
+                            size = 32.dp,
+                            backgroundColor = VotersLime,
+                            fontSize = 12.sp,
+                            decorative = true
+                        )
+                    }
+                }
+            }
+            Text(
+                text = stringResource(R.string.poll_voters_button_result),
+                color = Color.White,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                text = votes.size.toString(),
+                color = VotersLime,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = VotersMuted,
+                modifier = Modifier.size(22.dp)
+            )
+        }
+        return
     }
 
     Row(

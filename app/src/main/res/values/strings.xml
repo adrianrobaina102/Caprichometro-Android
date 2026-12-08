@@ -109,24 +109,31 @@
     <string name="create_duration_title">Duración límite: 5 minutos</string>
     <string name="create_duration_subtitle">Tras 5 min, la votación se cierra y se da el veredicto.</string>
     <string name="create_audience_no_friends">Solo tú por ahora</string>
-    <string name="create_audience_all_friends">Visible para todos tus amigos (%1$d)</string>
+    <string name="create_audience_all_friends">Todos tus amigos</string>
     <string name="create_audience_zero_friends">Visible solo para ti (0 amigos)</string>
     <plurals name="create_audience_some_friends">
         <item quantity="one">Visible para %1$d de %2$d amigo</item>
         <item quantity="other">Visible para %1$d de %2$d amigos</item>
     </plurals>
     <string name="create_audience_sub_empty">Añade amigos para enviarles tus votaciones.</string>
-    <string name="create_audience_sub_pick">Toca para elegir quién recibe este capricho.</string>
-    <string name="create_audience_sub_all_friends">Tus amigos actuales y los que aceptes después podrán verla.</string>
+    <string name="create_audience_sub_pick">Solo las personas seleccionadas podrán verla y votar.</string>
+    <string name="create_audience_sub_all_friends">Tus amigos actuales y los que aceptes después podrán verla y votar.</string>
     <string name="create_general_title">Mostrar también en General</string>
     <string name="create_general_preparing">Preparando ubicación aproximada…</string>
     <string name="create_general_enabled">Activado · visible también en General</string>
     <string name="create_general_default_off">Apagado por defecto</string>
-    <string name="create_general_description">Si lo activas, la tarjeta se publica en General para cualquier usuario autenticado de la app desde cualquier distancia, sin límite de radio. Tu ubicación se guarda solo como zona aproximada. La selección de amigos de arriba sigue controlando quién la ve en Amigos.</string>
+    <string name="create_general_description">Haz que otros usuarios puedan descubrir este capricho.</string>
     <string name="create_general_getting_zone">Obteniendo zona aproximada…</string>
     <string name="create_general_zone_ready">✓ Zona aproximada preparada para General</string>
     <string name="create_submit_friends">Lanzar a mis amigos</string>
+    <plurals name="create_submit_friends_count">
+        <item quantity="one">Lanzar a %1$d amigo</item>
+        <item quantity="other">Lanzar a %1$d amigos</item>
+    </plurals>
     <string name="create_submit_general">Publicar en General</string>
+    <string name="create_audience_section_title">¿Quién puede verlo?</string>
+    <string name="create_audience_selected_title">Audiencia seleccionada</string>
+    <string name="create_audience_sub_private">Este capricho solo será visible para ti.</string>
     <string name="create_photo_sheet_title">Foto de tu capricho</string>
     <string name="create_photo_optional_label">Foto opcional</string>
     <string name="create_photo_take">Hacer foto con la cámara</string>
@@ -138,9 +145,11 @@
 
     <!-- Votación Activa y Veredicto -->
     <string name="poll_friend_title">Duda de @%1$s</string>
+    <string name="poll_detail_own_title">Tu capricho</string>
     <string name="poll_own_title">Tu duda está en el aire</string>
     <string name="poll_winner_badge">🏆 GANADOR</string>
     <string name="result_screen_title">El veredicto</string>
+    <string name="result_winner_label">GANADOR</string>
     <string name="result_badge_closed">VOTACIÓN CERRADA</string>
     <string name="result_votes_zero_friends">Ningún amigo votó durante el tiempo de la encuesta</string>
     <string name="result_votes_zero_public">Nadie votó durante el tiempo de la encuesta</string>
@@ -152,8 +161,8 @@
         <item quantity="one">%1$d persona ha opinado</item>
         <item quantity="other">%1$d personas han opinado</item>
     </plurals>
-    <string name="result_decision_your_final">TU DECISIÓN FINAL</string>
-    <string name="result_decision_author_final">DECISIÓN FINAL DEL AUTOR</string>
+    <string name="result_decision_your_final">Has decidido finalmente</string>
+    <string name="result_decision_author_final">El autor decidió finalmente</string>
     <string name="result_decision_rectify_button">Rectificar opinión final</string>
     <string name="result_decision_rectify_title">RECTIFICAR TU DECISIÓN FINAL</string>
     <string name="result_decision_rectify_subtitle">Elige la nueva opción (tus amigos recibirán un nuevo aviso):</string>
@@ -225,6 +234,8 @@
 
     <!-- Amigos ("Tu gente") -->
     <string name="friends_screen_title">Tu gente</string>
+    <string name="friends_invite_card_title">Invita a un amigo</string>
+    <string name="friends_invite_card_subtitle">Comparte tu enlace para que te encuentre.</string>
     <string name="friends_invite_button">Invitar a un amigo</string>
     <string name="friends_privacy_footer">Sin seguidores públicos. Sin desconocidos.</string>
 
@@ -249,6 +260,7 @@
     <string name="create_price_placeholder">Ej. 24,99</string>
     <string name="create_price_invalid_error">Introduce un importe válido igual o mayor que 0</string>
     <string name="feed_poll_no_votes">Nadie ha votado todavía</string>
+    <string name="poll_voters_button_result">Ver quiénes votaron</string>
     <string name="poll_voters_button">Ver votantes (%1$d)</string>
     <string name="poll_voters_sheet_title">Votantes (%1$d)</string>
     <string name="poll_voters_group_a">%1$s (%2$d)</string>
@@ -259,6 +271,7 @@
     <string name="poll_vote_rectify_subtitle">Toca arriba la nueva opción antes de que cierre la encuesta.</string>
     <string name="fallback_username">usuario</string>
     <string name="offline_banner_message">Sin conexión · Mostrando datos guardados</string>
+    <string name="create_save_denied_check_clock">No se pudo publicar. Comprueba la fecha y hora automáticas del móvil. Si son correctas, revisa los permisos.</string>
     <string name="create_save_error_title">No se pudo guardar tu duda</string>
     <string name="profile_photo_updated_toast">Foto de perfil actualizada</string>
     <string name="profile_photo_error_toast">No se pudo procesar la imagen</string>
@@ -313,9 +326,9 @@
     <string name="profile_bio_placeholder">Escribe algo sobre ti…</string>
     <string name="profile_friend_removed_toast">Amigo eliminado</string>
     <string name="profile_user_blocked_toast">Usuario bloqueado</string>
-    <string name="friends_hero_title">Mejor con los tuyos.</string>
-    <string name="friends_hero_subtitle">Solo los amigos que aceptas ven tus dudas.</string>
-    <string name="friends_search_placeholder">Buscar @usuario o pegar invitación</string>
+    <string name="friends_hero_title">Mejor con los tuyos</string>
+    <string name="friends_hero_subtitle">Solo los amigos que aceptes podrán ver tus dudas.</string>
+    <string name="friends_search_placeholder">Buscar por nombre de usuario</string>
     <string name="friends_search_action">Buscar</string>
     <string name="friends_request_sent_toast">¡Solicitud de amistad enviada!</string>
     <string name="friends_search_unavailable_toast">Este usuario no está disponible para solicitudes.</string>
@@ -327,11 +340,13 @@
     <string name="friends_sent_you_request">Te envió solicitud</string>
     <string name="friends_request_sent_badge">Enviada</string>
     <string name="friends_add_button">Añadir</string>
-    <string name="friends_section_requests">SOLICITUDES</string>
-    <string name="friends_requests_empty">No tienes solicitudes pendientes</string>
+    <string name="friends_section_requests">Solicitudes</string>
+    <string name="friends_requests_empty">Todo al día</string>
+    <string name="friends_requests_empty_subtitle">Cuando alguien te envíe una solicitud, aparecerá aquí.</string>
     <string name="friends_request_subtitle">@%1$s · Quiere ser tu amigo</string>
     <string name="friends_accept_button">Aceptar</string>
-    <string name="friends_section_my_friends">MIS AMIGOS · %1$d</string>
+    <string name="friends_section_my_friends">Mis amigos</string>
+    <string name="friends_section_my_friends_count_cd">%1$d amigos</string>
     <string name="friends_empty_list">Aún no tienes amigos agregados</string>
     <string name="friends_menu_view_profile">Ver perfil</string>
     <string name="friends_remove_dialog_body">¿Seguro que quieres eliminar a @%1$s de tus amigos?</string>
@@ -348,6 +363,7 @@
     <string name="poll_loading_question">Cargando duda desde Firebase…</string>
     <string name="poll_audience_general_type">GENERAL · %1$s</string>
     <string name="poll_audience_friends_only">SOLO TUS AMIGOS</string>
+    <string name="poll_status_in_progress">VOTACIÓN EN CURSO</string>
     <string name="poll_status_closed_final">Votación cerrada · Resultados finales</string>
     <string name="poll_status_vote_saved">Tu voto está guardado.</string>
     <string name="poll_status_community_voting">La comunidad está votando.</string>

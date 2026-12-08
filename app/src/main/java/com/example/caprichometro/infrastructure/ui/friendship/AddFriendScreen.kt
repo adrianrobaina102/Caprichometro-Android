@@ -12,17 +12,17 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import com.example.caprichometro.infrastructure.ui.components.AppIcons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
@@ -63,7 +63,6 @@ val DarkBackground = Color(0xFF0D0D0D)
 val LimeGreen = Color(0xFFD8FF52)
 val DarkSurface = Color(0xFF1A1A1A)
 private val SubtleGray = Color(0xFF8E8E93)
-private val DividerDark = Color(0xFF222222)
 
 private val PastelAvatarColors = listOf(
     Color(0xFFA8B8F0),
@@ -127,7 +126,7 @@ fun AddFriendScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(DarkBackground),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp)
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
     ) {
         item(key = "header_and_search") {
             Column(modifier = Modifier.fillMaxWidth()) {
@@ -135,7 +134,7 @@ fun AddFriendScreen(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 8.dp)
+                .padding(vertical = 6.dp)
         ) {
             IconButton(
                 onClick = onBack,
@@ -147,14 +146,14 @@ fun AddFriendScreen(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                     contentDescription = stringResource(R.string.action_back),
                     tint = Color.White,
-                    modifier = Modifier.size(28.dp)
+                    modifier = Modifier.size(24.dp)
                 )
             }
 
             Text(
                 text = stringResource(R.string.friends_screen_title),
                 color = Color.White,
-                fontSize = 17.sp,
+                fontSize = 18.sp,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
@@ -163,13 +162,13 @@ fun AddFriendScreen(
             )
         }
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(30.dp))
 
         // Encabezado principal
         Text(
             text = stringResource(R.string.friends_hero_title),
             color = Color.White,
-            fontSize = 30.sp,
+            fontSize = 28.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = (-0.5).sp,
             modifier = Modifier.semantics { heading() }
@@ -183,49 +182,70 @@ fun AddFriendScreen(
             fontSize = 14.sp
         )
 
-        Spacer(modifier = Modifier.height(22.dp))
+        Spacer(modifier = Modifier.height(18.dp))
 
         val loadingCd = stringResource(R.string.action_loading)
-        // Buscador redondeado estilo mockup
+        // Buscador en una cápsula, con acción directa a la derecha.
         OutlinedTextField(
             value = state.searchQuery,
             onValueChange = { viewModel.updateSearchQuery(it) },
-            label = {
+            placeholder = {
                 Text(
                     text = stringResource(R.string.friends_search_placeholder),
                     color = SubtleGray,
-                    fontSize = 15.sp
+                    fontSize = 14.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             },
             leadingIcon = {
-                Icon(
-                    imageVector = Icons.Default.Search,
-                    contentDescription = null,
-                    tint = SubtleGray
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Search,
+                        contentDescription = null,
+                        tint = SubtleGray,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Text("@", color = SubtleGray, fontSize = 20.sp)
+                }
             },
             trailingIcon = {
-                if (state.isLoading) {
-                    CircularProgressIndicator(
-                        color = LimeGreen,
-                        modifier = Modifier
-                            .size(20.dp)
-                            .semantics { contentDescription = loadingCd },
-                        strokeWidth = 2.dp
-                    )
-                } else if (state.searchQuery.isNotBlank()) {
-                    TextButton(
+                val canSearch = state.searchQuery.isNotBlank() && !state.isLoading
+                Box(
+                    modifier = Modifier
+                        .padding(end = 4.dp)
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(LimeGreen.copy(alpha = if (canSearch) 0.45f else 0.30f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    IconButton(
                         onClick = {
                             focusManager.clearFocus()
                             viewModel.searchUser()
-                        }
+                        },
+                        enabled = canSearch,
+                        modifier = Modifier.fillMaxSize()
                     ) {
-                        Text(
-                            text = stringResource(R.string.friends_search_action),
-                            color = LimeGreen,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp
-                        )
+                        if (state.isLoading) {
+                            CircularProgressIndicator(
+                                color = Color.Black,
+                                modifier = Modifier
+                                    .size(20.dp)
+                                    .semantics { contentDescription = loadingCd },
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = stringResource(R.string.friends_search_action),
+                                tint = Color.Black.copy(alpha = if (canSearch) 1f else 0.65f),
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
                     }
                 }
             },
@@ -239,7 +259,7 @@ fun AddFriendScreen(
                     }
                 }
             ),
-            shape = RoundedCornerShape(16.dp),
+            shape = CircleShape,
             colors = TextFieldDefaults.colors(
                 focusedContainerColor = DarkSurface,
                 unfocusedContainerColor = DarkSurface,
@@ -253,6 +273,8 @@ fun AddFriendScreen(
             ),
             modifier = Modifier
                 .fillMaxWidth()
+                .heightIn(min = 60.dp)
+                .border(1.dp, Color(0xFF242426), CircleShape)
                 .onPreviewKeyEvent { keyEvent ->
                     if (keyEvent.type == KeyEventType.KeyUp &&
                         (keyEvent.key == Key.Enter || keyEvent.key == Key.NumPadEnter)
@@ -490,51 +512,85 @@ fun AddFriendScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(28.dp))
+        Spacer(modifier = Modifier.height(22.dp))
 
         // SECCIÓN: SOLICITUDES
         val requestsCountCd = stringResource(R.string.friends_requests_count_cd, state.incomingRequests.size)
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
                 text = stringResource(R.string.friends_section_requests),
-                color = SubtleGray,
-                fontSize = 11.sp,
+                color = Color.White,
+                fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
-                letterSpacing = 0.8.sp,
                 modifier = Modifier.semantics { heading() }
             )
 
             Surface(
                 color = Color(0xFF1F2215),
-                shape = RoundedCornerShape(50),
-                modifier = Modifier.semantics { contentDescription = requestsCountCd }
+                shape = CircleShape,
+                modifier = Modifier
+                    .size(32.dp)
+                    .semantics { contentDescription = requestsCountCd }
             ) {
-                Text(
-                    text = "${state.incomingRequests.size}",
-                    color = LimeGreen,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
-                )
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        text = "${state.incomingRequests.size}",
+                        color = LimeGreen,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
         }
 
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(12.dp))
             }
         }
 
         if (state.incomingRequests.isEmpty()) {
             item(key = "empty_requests") {
-                Text(
-                    text = stringResource(R.string.friends_requests_empty),
-                    color = SubtleGray,
-                    fontSize = 13.sp,
-                    modifier = Modifier.padding(vertical = 8.dp)
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(Color(0xFF1A1A1D))
+                        .border(1.dp, Color(0xFF28282B), RoundedCornerShape(20.dp))
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(52.dp)
+                            .background(LimeGreen.copy(alpha = 0.12f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = AppIcons.Group,
+                            contentDescription = null,
+                            tint = LimeGreen,
+                            modifier = Modifier.size(28.dp)
+                        )
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(
+                            text = stringResource(R.string.friends_requests_empty),
+                            color = Color.White,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = stringResource(R.string.friends_requests_empty_subtitle),
+                            color = SubtleGray,
+                            fontSize = 14.sp,
+                            lineHeight = 19.sp
+                        )
+                    }
+                }
             }
         } else {
             items(
@@ -639,21 +695,37 @@ fun AddFriendScreen(
 
         item(key = "friends_header") {
             Column(modifier = Modifier.fillMaxWidth()) {
-                Spacer(modifier = Modifier.height(16.dp))
-                HorizontalDivider(color = DividerDark, thickness = 1.dp)
-                Spacer(modifier = Modifier.height(20.dp))
-
-                // SECCIÓN: MIS AMIGOS · N
-                Text(
-                    text = stringResource(R.string.friends_section_my_friends, state.friends.size),
-                    color = SubtleGray,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.8.sp,
-                    modifier = Modifier.semantics { heading() }
-                )
-
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(24.dp))
+                val friendsCountCd = stringResource(R.string.friends_section_my_friends_count_cd, state.friends.size)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.friends_section_my_friends),
+                        color = Color.White,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.semantics { heading() }
+                    )
+                    Surface(
+                        color = Color(0xFF1F2215),
+                        shape = CircleShape,
+                        modifier = Modifier
+                            .size(32.dp)
+                            .semantics { contentDescription = friendsCountCd }
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = "${state.friends.size}",
+                                color = LimeGreen,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(12.dp))
             }
         }
 
@@ -662,107 +734,121 @@ fun AddFriendScreen(
                 Text(
                     text = stringResource(R.string.friends_empty_list),
                     color = SubtleGray,
-                    fontSize = 13.sp,
-                    modifier = Modifier.padding(vertical = 12.dp)
+                    fontSize = 14.sp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(Color(0xFF1A1A1D))
+                        .border(1.dp, Color(0xFF28282B), RoundedCornerShape(20.dp))
+                        .padding(16.dp)
                 )
             }
         } else {
-            itemsIndexed(
-                items = state.friends,
-                key = { _, friend -> "friend_${friend.uid}" }
-            ) { index, friend ->
-                var menuExpanded by remember(friend.uid) { mutableStateOf(false) }
-                val avatarColor = PastelAvatarColors[(index + 1) % PastelAvatarColors.size]
-
-                val viewFriendLabel = stringResource(R.string.friends_menu_view_profile)
-                val friendOptionsCd = stringResource(R.string.friends_options_user_cd, friend.username)
-                Row(
+            item(key = "friends_list") {
+                val listShape = RoundedCornerShape(20.dp)
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 5.dp)
-                        .clip(RoundedCornerShape(16.dp))
+                        .clip(listShape)
                         .background(Color(0xFF1A1A1D))
-                        .border(1.dp, Color(0xFF28282B), RoundedCornerShape(16.dp))
-                        .clickable(
-                            role = Role.Button,
-                            onClickLabel = viewFriendLabel
-                        ) { onViewProfile(friend.uid) }
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                        .border(1.dp, Color(0xFF28282B), listShape)
                 ) {
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        UserAvatar(
-                            photoUrl = friend.photoUrl,
-                            username = friend.username,
-                            size = 44.dp,
-                            backgroundColor = avatarColor,
-                            fontSize = 16.sp,
-                            decorative = true
-                        )
-
-                        Column {
-                            Text(
-                                text = formatDisplayName(friend.username),
-                                color = Color.White,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = "@${friend.username}",
-                                color = SubtleGray,
-                                fontSize = 13.sp,
-                                maxLines = 1,
-                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-
-                    Box {
-                        IconButton(
-                            onClick = { menuExpanded = true },
-                            modifier = Modifier.size(48.dp)
+                    state.friends.forEachIndexed { index, friend ->
+                        var menuExpanded by remember(friend.uid) { mutableStateOf(false) }
+                        val avatarColor = PastelAvatarColors[(index + 1) % PastelAvatarColors.size]
+                        val viewFriendLabel = stringResource(R.string.friends_menu_view_profile)
+                        val friendOptionsCd = stringResource(R.string.friends_options_user_cd, friend.username)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 88.dp)
+                                .clickable(
+                                    role = Role.Button,
+                                    onClickLabel = viewFriendLabel
+                                ) { onViewProfile(friend.uid) }
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.MoreVert,
-                                contentDescription = friendOptionsCd,
-                                tint = SubtleGray,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                UserAvatar(
+                                    photoUrl = friend.photoUrl,
+                                    username = friend.username,
+                                    size = 52.dp,
+                                    backgroundColor = avatarColor,
+                                    fontSize = 20.sp,
+                                    decorative = true
+                                )
+                                Column {
+                                    Text(
+                                        text = formatDisplayName(friend.username),
+                                        color = Color.White,
+                                        fontSize = 17.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = "@${friend.username}",
+                                        color = SubtleGray,
+                                        fontSize = 14.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
 
-                        DropdownMenu(
-                            expanded = menuExpanded,
-                            onDismissRequest = { menuExpanded = false },
-                            modifier = Modifier.background(Color(0xFF242424))
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.friends_menu_view_profile), color = Color.White) },
-                                onClick = {
-                                    menuExpanded = false
-                                    onViewProfile(friend.uid)
+                            Box {
+                                IconButton(
+                                    onClick = { menuExpanded = true },
+                                    modifier = Modifier.size(48.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.semantics { contentDescription = friendOptionsCd },
+                                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        repeat(3) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(4.dp)
+                                                    .background(SubtleGray, CircleShape)
+                                            )
+                                        }
+                                    }
                                 }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.profile_remove_friend_action), color = Color.White) },
-                                onClick = {
-                                    menuExpanded = false
-                                    friendToRemove = friend
+                                DropdownMenu(
+                                    expanded = menuExpanded,
+                                    onDismissRequest = { menuExpanded = false },
+                                    modifier = Modifier.background(Color(0xFF242424))
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.friends_menu_view_profile), color = Color.White) },
+                                        onClick = {
+                                            menuExpanded = false
+                                            onViewProfile(friend.uid)
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.profile_remove_friend_action), color = Color.White) },
+                                        onClick = {
+                                            menuExpanded = false
+                                            friendToRemove = friend
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.action_block), color = Color(0xFFFF5252)) },
+                                        onClick = {
+                                            menuExpanded = false
+                                            friendToBlock = friend
+                                        }
+                                    )
                                 }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.action_block), color = Color(0xFFFF5252)) },
-                                onClick = {
-                                    menuExpanded = false
-                                    friendToBlock = friend
-                                }
-                            )
+                            }
                         }
                     }
                 }
@@ -770,62 +856,76 @@ fun AddFriendScreen(
         }
 
         item(key = "invite_footer") {
-            Column(
+            val inviteTitle = stringResource(R.string.friends_invite_card_title)
+            val inviteSubtitle = stringResource(R.string.friends_invite_card_subtitle)
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 24.dp, bottom = 16.dp)
-                    .clip(RoundedCornerShape(18.dp))
+                    .padding(top = 20.dp, bottom = 12.dp)
+                    .clip(RoundedCornerShape(20.dp))
                     .background(Color(0xFF1A1A1D))
-                    .border(1.dp, Color(0xFF28282B), RoundedCornerShape(18.dp))
-                    .padding(16.dp)
+                    .border(1.dp, Color(0xFF28282B), RoundedCornerShape(20.dp))
+                    .clickable(
+                        role = Role.Button,
+                        onClickLabel = inviteTitle
+                    ) { showInviteSheet = true }
+                    .padding(horizontal = 14.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                // Botón inferior: "Invitar a un amigo"
-                Button(
-                    onClick = { showInviteSheet = true },
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFFF2F2F2),
-                        contentColor = Color.Black
-                    ),
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp)
+                        .size(60.dp)
+                        .background(LimeGreen.copy(alpha = 0.14f), CircleShape)
+                        .border(1.dp, LimeGreen.copy(alpha = 0.35f), CircleShape),
+                    contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Share,
+                        imageVector = Icons.Default.Person,
                         contentDescription = null,
-                        tint = Color.Black,
-                        modifier = Modifier.size(18.dp)
+                        tint = LimeGreen,
+                        modifier = Modifier.size(30.dp)
                     )
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text(
-                        text = stringResource(R.string.friends_invite_button),
-                        color = Color.Black,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp
-                    )
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .offset(x = (-3).dp, y = 2.dp)
+                            .size(22.dp)
+                            .clip(CircleShape)
+                            .background(LimeGreen),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "+",
+                            color = Color.Black,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            lineHeight = 16.sp
+                        )
+                    }
                 }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                // Pie de privacidad: "Sin seguidores públicos. Sin desconocidos."
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.padding(horizontal = 2.dp)
-                ) {
-                    Icon(
-                        imageVector = AppIcons.VerifiedUser,
-                        contentDescription = null,
-                        tint = SubtleGray,
-                        modifier = Modifier.size(16.dp)
-                    )
+                Spacer(modifier = Modifier.width(14.dp))
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = stringResource(R.string.friends_privacy_footer),
+                        text = inviteTitle,
+                        color = Color.White,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = inviteSubtitle,
                         color = SubtleGray,
-                        fontSize = 12.sp
+                        fontSize = 14.sp,
+                        lineHeight = 18.sp
                     )
                 }
+                Spacer(modifier = Modifier.width(8.dp))
+                Icon(
+                    imageVector = Icons.Default.Share,
+                    contentDescription = null,
+                    tint = LimeGreen,
+                    modifier = Modifier.size(24.dp)
+                )
             }
         }
     }

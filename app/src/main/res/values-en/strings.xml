@@ -109,24 +109,31 @@
     <string name="create_duration_title">Time limit: 5 minutes</string>
     <string name="create_duration_subtitle">After 5 min, voting closes and the verdict is revealed.</string>
     <string name="create_audience_no_friends">Only you for now</string>
-    <string name="create_audience_all_friends">Visible to all your friends (%1$d)</string>
+    <string name="create_audience_all_friends">All your friends</string>
     <string name="create_audience_zero_friends">Visible only to you (0 friends)</string>
     <plurals name="create_audience_some_friends">
         <item quantity="one">Visible to %1$d of %2$d friend</item>
         <item quantity="other">Visible to %1$d of %2$d friends</item>
     </plurals>
     <string name="create_audience_sub_empty">Add friends to send them your polls.</string>
-    <string name="create_audience_sub_pick">Tap to choose who receives this poll.</string>
-    <string name="create_audience_sub_all_friends">Your current friends and anyone you accept later can see it.</string>
+    <string name="create_audience_sub_pick">Only the people you select can see and vote on it.</string>
+    <string name="create_audience_sub_all_friends">Your current friends and anyone you accept later can see and vote.</string>
     <string name="create_general_title">Also show in General</string>
     <string name="create_general_preparing">Preparing approximate location…</string>
     <string name="create_general_enabled">Enabled · also visible in General</string>
     <string name="create_general_default_off">Off by default</string>
-    <string name="create_general_description">If enabled, the card is posted in General for any signed-in app user at any distance, with no radius limit. Your location is stored only as an approximate area. The friend selection above still controls who sees it in Friends.</string>
+    <string name="create_general_description">Let other users discover this caprice.</string>
     <string name="create_general_getting_zone">Getting approximate area…</string>
     <string name="create_general_zone_ready">✓ Approximate area ready for General</string>
     <string name="create_submit_friends">Send to my friends</string>
+    <plurals name="create_submit_friends_count">
+        <item quantity="one">Send to %1$d friend</item>
+        <item quantity="other">Send to %1$d friends</item>
+    </plurals>
     <string name="create_submit_general">Publish in General</string>
+    <string name="create_audience_section_title">Who can see it?</string>
+    <string name="create_audience_selected_title">Selected audience</string>
+    <string name="create_audience_sub_private">Only you will be able to see this caprice.</string>
     <string name="create_photo_sheet_title">Photo for your poll</string>
     <string name="create_photo_optional_label">Optional photo</string>
     <string name="create_photo_take">Take photo with camera</string>
@@ -138,9 +145,11 @@
 
     <!-- Active Poll & Result -->
     <string name="poll_friend_title">@%1$s\'s poll</string>
+    <string name="poll_detail_own_title">Your caprice</string>
     <string name="poll_own_title">Your poll is live</string>
     <string name="poll_winner_badge">🏆 WINNER</string>
     <string name="result_screen_title">The verdict</string>
+    <string name="result_winner_label">WINNER</string>
     <string name="result_badge_closed">VOTING CLOSED</string>
     <string name="result_votes_zero_friends">No friends voted before the poll closed</string>
     <string name="result_votes_zero_public">No one voted before the poll closed</string>
@@ -152,8 +161,8 @@
         <item quantity="one">%1$d person voted</item>
         <item quantity="other">%1$d people voted</item>
     </plurals>
-    <string name="result_decision_your_final">YOUR FINAL DECISION</string>
-    <string name="result_decision_author_final">AUTHOR\'S FINAL DECISION</string>
+    <string name="result_decision_your_final">You finally decided</string>
+    <string name="result_decision_author_final">The author finally decided</string>
     <string name="result_decision_rectify_button">Change final decision</string>
     <string name="result_decision_rectify_title">CHANGE YOUR FINAL DECISION</string>
     <string name="result_decision_rectify_subtitle">Choose the new option (your friends will get a new alert):</string>
@@ -225,6 +234,8 @@
 
     <!-- Friends ("Your people") -->
     <string name="friends_screen_title">Your people</string>
+    <string name="friends_invite_card_title">Invite a friend</string>
+    <string name="friends_invite_card_subtitle">Share your link so they can find you.</string>
     <string name="friends_invite_button">Invite a friend</string>
     <string name="friends_privacy_footer">No public followers. No strangers.</string>
 
@@ -249,6 +260,7 @@
     <string name="create_price_placeholder">E.g. 24.99</string>
     <string name="create_price_invalid_error">Enter a valid amount greater than or equal to 0</string>
     <string name="feed_poll_no_votes">No votes yet</string>
+    <string name="poll_voters_button_result">View who voted</string>
     <string name="poll_voters_button">View voters (%1$d)</string>
     <string name="poll_voters_sheet_title">Voters (%1$d)</string>
     <string name="poll_voters_group_a">%1$s (%2$d)</string>
@@ -259,6 +271,7 @@
     <string name="poll_vote_rectify_subtitle">Tap your new choice above before the poll closes.</string>
     <string name="fallback_username">user</string>
     <string name="offline_banner_message">Offline · Showing cached data</string>
+    <string name="create_save_denied_check_clock">Could not publish. Check your phone’s automatic date and time. If they are correct, check your permissions.</string>
     <string name="create_save_error_title">Could not save your poll</string>
     <string name="profile_photo_updated_toast">Profile photo updated</string>
     <string name="profile_photo_error_toast">Could not process the image</string>
@@ -313,9 +326,9 @@
     <string name="profile_bio_placeholder">Write something about yourself…</string>
     <string name="profile_friend_removed_toast">Friend removed</string>
     <string name="profile_user_blocked_toast">User blocked</string>
-    <string name="friends_hero_title">Better with your people.</string>
-    <string name="friends_hero_subtitle">Only the friends you accept can see your polls.</string>
-    <string name="friends_search_placeholder">Search @username or paste invite</string>
+    <string name="friends_hero_title">Better with your people</string>
+    <string name="friends_hero_subtitle">Only friends you accept can see your polls.</string>
+    <string name="friends_search_placeholder">Search by username</string>
     <string name="friends_search_action">Search</string>
     <string name="friends_request_sent_toast">Friend request sent!</string>
     <string name="friends_search_unavailable_toast">This user is not available for friend requests.</string>
@@ -327,11 +340,13 @@
     <string name="friends_sent_you_request">Sent you a request</string>
     <string name="friends_request_sent_badge">Sent</string>
     <string name="friends_add_button">Add</string>
-    <string name="friends_section_requests">REQUESTS</string>
-    <string name="friends_requests_empty">You have no pending requests</string>
+    <string name="friends_section_requests">Requests</string>
+    <string name="friends_requests_empty">All caught up</string>
+    <string name="friends_requests_empty_subtitle">When someone sends you a request, it will appear here.</string>
     <string name="friends_request_subtitle">@%1$s · Wants to be your friend</string>
     <string name="friends_accept_button">Accept</string>
-    <string name="friends_section_my_friends">MY FRIENDS · %1$d</string>
+    <string name="friends_section_my_friends">My friends</string>
+    <string name="friends_section_my_friends_count_cd">%1$d friends</string>
     <string name="friends_empty_list">You haven\'t added any friends yet</string>
     <string name="friends_menu_view_profile">View profile</string>
     <string name="friends_remove_dialog_body">Are you sure you want to remove @%1$s from your friends?</string>
@@ -348,6 +363,7 @@
     <string name="poll_loading_question">Loading poll from Firebase…</string>
     <string name="poll_audience_general_type">GENERAL · %1$s</string>
     <string name="poll_audience_friends_only">FRIENDS ONLY</string>
+    <string name="poll_status_in_progress">VOTING IN PROGRESS</string>
     <string name="poll_status_closed_final">Voting closed · Final results</string>
     <string name="poll_status_vote_saved">Your vote is saved.</string>
     <string name="poll_status_community_voting">The community is voting.</string>

@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import com.example.caprichometro.domain.model.CapricePrice
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -91,6 +92,62 @@ internal fun resolveAuthorTapAction(
 }
 
 @Composable
+internal fun PollAuthorHeader(
+    displayName: String,
+    avatarUsername: String,
+    photoUrl: String?,
+    locationDistanceMeters: Double?,
+    locationPlaceName: String?,
+    isResolvingPlaceName: Boolean,
+    hasDistanceCell: Boolean,
+    openProfileLabel: String?,
+    onOpenProfile: (() -> Unit)?
+) {
+    val profileModifier = if (onOpenProfile != null) {
+        Modifier.clickable(
+            role = Role.Button,
+            onClickLabel = openProfileLabel
+        ) { onOpenProfile() }
+    } else {
+        Modifier
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(profileModifier)
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        UserAvatar(
+            photoUrl = photoUrl.orEmpty(),
+            username = avatarUsername,
+            size = 48.dp,
+            backgroundColor = PollLimeGreen,
+            fontSize = 22.sp,
+            decorative = true
+        )
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = displayName,
+                color = Color.White,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            CapriceLocationPill(
+                distanceMeters = locationDistanceMeters,
+                placeName = locationPlaceName,
+                isResolvingPlaceName = isResolvingPlaceName,
+                hasDistanceCell = hasDistanceCell
+            )
+        }
+    }
+}
+
+@Composable
 internal fun CapriceLocationPill(
     distanceMeters: Double?,
     placeName: String?,
@@ -100,7 +157,7 @@ internal fun CapriceLocationPill(
     val context = LocalContext.current
     val distanceLabel = distanceMeters?.let { formatLocalizedDistanceMeters(context, it) }
     val zoneLabel = when {
-        distanceLabel != null && !placeName.isNullOrBlank() -> "$distanceLabel · $placeName"
+        distanceLabel != null && !placeName.isNullOrBlank() -> distanceLabel + " · " + placeName
         distanceLabel != null -> distanceLabel
         isResolvingPlaceName -> stringResource(R.string.location_resolving_approx_zone)
         !placeName.isNullOrBlank() -> stringResource(R.string.location_approx_zone_with_place, placeName)
@@ -108,27 +165,28 @@ internal fun CapriceLocationPill(
         else -> null
     } ?: return
 
-    Spacer(modifier = Modifier.height(8.dp))
+    Spacer(modifier = Modifier.height(3.dp))
     Row(
         modifier = Modifier
-            .background(PollOptionCardBg, RoundedCornerShape(50))
-            .border(1.dp, PollOptionCardBorder, RoundedCornerShape(50))
-            .padding(horizontal = 12.dp, vertical = 5.dp)
+            .fillMaxWidth()
             .semantics { liveRegion = LiveRegionMode.Polite },
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             imageVector = Icons.Default.LocationOn,
             contentDescription = null,
-            tint = PollLimeGreen,
-            modifier = Modifier.size(13.dp)
+            tint = PollTextGray,
+            modifier = Modifier.size(17.dp)
         )
-        Spacer(modifier = Modifier.width(6.dp))
+        Spacer(modifier = Modifier.width(5.dp))
         Text(
             text = zoneLabel,
-            color = Color.White.copy(alpha = 0.9f),
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Medium
+            color = PollTextGray,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
         )
     }
 }

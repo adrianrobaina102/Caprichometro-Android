@@ -14,9 +14,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -54,6 +54,7 @@ import com.example.caprichometro.infrastructure.ui.components.CapriceReportModal
 import com.example.caprichometro.infrastructure.ui.components.FullScreenImageViewer
 import com.example.caprichometro.infrastructure.ui.components.PollVotersButton
 import com.example.caprichometro.infrastructure.ui.components.PollVotersSheet
+import com.example.caprichometro.infrastructure.ui.components.AppIcons
 import com.example.caprichometro.infrastructure.ui.components.UserAvatar
 import com.example.caprichometro.infrastructure.ui.components.localizedUiMessage
 import com.example.caprichometro.infrastructure.ui.home.CapriceCommentsModalSheet
@@ -169,38 +170,21 @@ fun ResultScreen(
                         .semantics { heading() },
                     textAlign = TextAlign.Center
                 )
-                val openResultAuthorLabel = resolvedUsername?.let {
-                    stringResource(R.string.feed_open_author_profile_action, it)
-                }
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .then(
-                            if (authorTapAction != null) {
-                                Modifier.clickable(
-                                    role = Role.Button,
-                                    onClickLabel = openResultAuthorLabel
-                                ) { authorTapAction() }
-                            } else Modifier
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    UserAvatar(
-                        photoUrl = authorPhotoUrl.orEmpty(),
-                        username = avatarUsername,
-                        size = 32.dp,
-                        backgroundColor = LimeGreen,
-                        fontSize = 14.sp,
-                        decorative = true
-                    )
+                if (viewModel != null && displayedCaprice != null) {
+                    IconButton(onClick = { showCommentsSheet = true }) {
+                        Icon(
+                            imageVector = AppIcons.CommentBubble,
+                            contentDescription = stringResource(R.string.comments_button_label),
+                            tint = Color.White
+                        )
+                    }
                 }
                 if (viewModel != null && displayedCaprice != null) {
                     val isAuthor = currentUserId.isNotBlank() && displayedCaprice.userId == currentUserId
                     Box {
                         IconButton(onClick = { showOverflowMenu = true }) {
                             Icon(
-                                imageVector = Icons.Default.MoreVert,
+                                imageVector = AppIcons.MoreHorizontal,
                                 contentDescription = stringResource(
                                     if (isAuthor) R.string.poll_delete_button else R.string.caprice_report_action
                                 ),
@@ -242,112 +226,70 @@ fun ResultScreen(
                 .padding(paddingValues)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            horizontalAlignment = Alignment.Start
         ) {
             Spacer(modifier = Modifier.height(8.dp))
-
-            Box(
-                modifier = Modifier
-                    .background(Color(0xFF1A1A1A), RoundedCornerShape(50))
-                    .padding(horizontal = 16.dp, vertical = 6.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.result_badge_closed),
-                    color = TextGray,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            if (resolvedUsername != null) {
-                Spacer(modifier = Modifier.height(6.dp))
-                val openProfileAction = stringResource(R.string.feed_open_author_profile_action, resolvedUsername)
-                Box(
-                    modifier = Modifier
-                        .defaultMinSize(minHeight = 48.dp)
-                        .clip(RoundedCornerShape(50))
-                        .background(Color(0xFF1A1A1A))
-                        .then(
-                            if (authorTapAction != null) {
-                                Modifier.clickable(
-                                    role = Role.Button,
-                                    onClickLabel = openProfileAction
-                                ) { authorTapAction() }
-                            } else Modifier
-                        )
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "@$resolvedUsername",
-                        color = if (authorTapAction != null) LimeGreen else TextGray,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            }
-
-            CapriceLocationPill(
-                distanceMeters = vmState?.approximateDistanceMeters ?: approximateDistanceMeters,
-                placeName = vmState?.approximatePlaceName,
-                isResolvingPlaceName = vmState?.isResolvingPlaceName == true,
-                hasDistanceCell = !displayedCaprice?.effectiveDistanceCell(authorLocationCell).isNullOrBlank()
-            )
 
             val isAuthor = displayedCaprice?.userId == currentUserId && currentUserId.isNotBlank()
             val finalDecisionSummary = displayedCaprice?.finalDecision?.let { decision ->
                 val chosenAnswer = if (decision == 1) displayedCaprice.answer1 else displayedCaprice.answer2
-                val prefix = stringResource(if (isAuthor) R.string.result_decision_your_final else R.string.result_decision_author_final)
-                "$prefix: $chosenAnswer"
+                val prefix = stringResource(
+                    if (isAuthor) R.string.result_decision_your_final
+                    else R.string.result_decision_author_final
+                )
+                prefix + ": «" + chosenAnswer + "»"
+            }
+            val hasImage = !displayedCaprice?.imageUrl.isNullOrBlank()
+            val authorDisplayName = resolvedUsername?.let { "@" + it }
+                ?: if (isAuthor) stringResource(R.string.poll_detail_own_title) else avatarUsername
+            val openProfileAction = resolvedUsername?.let {
+                stringResource(R.string.feed_open_author_profile_action, it)
             }
 
+            PollAuthorHeader(
+                displayName = authorDisplayName,
+                avatarUsername = avatarUsername,
+                photoUrl = authorPhotoUrl,
+                locationDistanceMeters = vmState?.approximateDistanceMeters ?: approximateDistanceMeters,
+                locationPlaceName = vmState?.approximatePlaceName,
+                isResolvingPlaceName = vmState?.isResolvingPlaceName == true,
+                hasDistanceCell = !displayedCaprice?.effectiveDistanceCell(authorLocationCell).isNullOrBlank(),
+                openProfileLabel = openProfileAction,
+                onOpenProfile = authorTapAction
+            )
+
             if (displayedCaprice?.question?.isNotBlank() == true) {
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(20.dp))
                 Text(
                     text = displayedCaprice.question,
                     color = Color.White,
-                    fontSize = 24.sp,
+                    fontSize = 30.sp,
                     fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                    lineHeight = 29.sp
+                    textAlign = TextAlign.Start,
+                    lineHeight = 36.sp,
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
 
-            val context = LocalContext.current
-            val hasImage = !displayedCaprice?.imageUrl.isNullOrBlank()
-            if (!hasImage && finalDecisionSummary != null) {
-                Spacer(modifier = Modifier.height(12.dp))
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(LimeGreen.copy(alpha = 0.14f))
-                        .border(1.dp, LimeGreen.copy(alpha = 0.45f), RoundedCornerShape(50))
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
-                ) {
-                    Text(
-                        text = finalDecisionSummary,
-                        color = LimeGreen,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(14.dp))
             Row(
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
                     modifier = Modifier
                         .background(Color(0xFF1C1C1E), RoundedCornerShape(50))
-                        .padding(horizontal = 12.dp, vertical = 5.dp)
+                        .padding(horizontal = 14.dp, vertical = 7.dp)
                 ) {
                     Text(
-                        text = localizedCapriceType(context, displayedCaprice?.type ?: stringResource(R.string.poll_fallback_type)),
+                        text = localizedCapriceType(
+                            context,
+                            displayedCaprice?.type ?: stringResource(R.string.poll_fallback_type)
+                        ),
                         color = Color.White,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
                 displayedCaprice?.price?.let { capricePrice ->
@@ -356,12 +298,12 @@ fun ResultScreen(
                             .clip(RoundedCornerShape(50))
                             .background(LimeGreen.copy(alpha = 0.14f))
                             .border(1.dp, LimeGreen.copy(alpha = 0.45f), RoundedCornerShape(50))
-                            .padding(horizontal = 12.dp, vertical = 5.dp)
+                            .padding(horizontal = 12.dp, vertical = 7.dp)
                     ) {
                         Text(
                             text = CapricePrice.formatEuros(capricePrice),
                             color = LimeGreen,
-                            fontSize = 12.sp,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -370,12 +312,12 @@ fun ResultScreen(
 
             if (hasImage) {
                 val enlargePhotoCd = stringResource(R.string.poll_enlarge_photo_cd)
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(18.dp))
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(320.dp)
-                        .clip(RoundedCornerShape(16.dp))
+                        .height(340.dp)
+                        .clip(RoundedCornerShape(20.dp))
                         .background(Color(0xFF1C1C1E))
                         .clickable(
                             role = Role.Button,
@@ -389,18 +331,35 @@ fun ResultScreen(
                         contentScale = ContentScale.Crop
                     )
                     if (finalDecisionSummary != null) {
-                        Box(
+                        Row(
                             modifier = Modifier
                                 .align(Alignment.TopStart)
+                                .fillMaxWidth()
                                 .padding(12.dp)
-                                .background(Color.Black.copy(alpha = 0.72f), RoundedCornerShape(50))
-                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                                .clip(RoundedCornerShape(22.dp))
+                                .background(Color.Black.copy(alpha = 0.76f))
+                                .padding(horizontal = 14.dp, vertical = 13.dp),
+                            verticalAlignment = Alignment.Top
                         ) {
+                            Icon(
+                                imageVector = Icons.Default.Check,
+                                contentDescription = null,
+                                tint = Color.Black,
+                                modifier = Modifier
+                                    .padding(top = 1.dp)
+                                    .size(22.dp)
+                                    .clip(CircleShape)
+                                    .background(LimeGreen)
+                                    .padding(3.dp)
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
                             Text(
                                 text = finalDecisionSummary,
                                 color = LimeGreen,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold
+                                fontSize = 13.sp,
+                                lineHeight = 18.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.weight(1f)
                             )
                         }
                     }
@@ -419,17 +378,55 @@ fun ResultScreen(
                         )
                     }
                 }
+            } else if (finalDecisionSummary != null) {
+                Spacer(modifier = Modifier.height(14.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(Color(0xFF1A1A1D))
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Check,
+                        contentDescription = null,
+                        tint = LimeGreen,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = finalDecisionSummary,
+                        color = LimeGreen,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(18.dp))
+            Box(
+                modifier = Modifier
+                    .background(Color(0xFF1A1A1A), RoundedCornerShape(50))
+                    .padding(horizontal = 16.dp, vertical = 7.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.result_badge_closed),
+                    color = LimeGreen,
+                    fontSize = 11.sp,
+                    letterSpacing = 1.2.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
 
+            Spacer(modifier = Modifier.height(16.dp))
             val opt1Pct = verdict?.option1Percentage?.toInt() ?: 0
             val opt2Pct = verdict?.option2Percentage?.toInt() ?: 0
             val winner = verdict?.winningOption
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 ResultBar(
                     answerText = displayedCaprice?.answer1 ?: stringResource(R.string.result_option_a_fallback),
@@ -447,27 +444,14 @@ fun ResultScreen(
 
             Spacer(modifier = Modifier.height(18.dp))
             val totalVotes = verdict?.totalVotes ?: 0
-            Text(
-                text = if (totalVotes == 0) {
-                    stringResource(if (isPublicNearby) R.string.result_votes_zero_public else R.string.result_votes_zero_friends)
-                } else {
-                    pluralStringResource(
-                        if (isPublicNearby) R.plurals.result_votes_public else R.plurals.result_votes_friends,
-                        totalVotes,
-                        totalVotes
-                    )
-                },
-                color = TextGray,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium
-            )
-
             if (pollVotes.isNotEmpty() && displayedCaprice != null) {
                 Spacer(modifier = Modifier.height(14.dp))
                 PollVotersButton(
                     votes = pollVotes,
                     voterProfiles = vmState?.voterProfiles.orEmpty(),
-                    onClick = { showVotersSheet = true }
+                    onClick = { showVotersSheet = true },
+                    modifier = Modifier.fillMaxWidth(),
+                    resultStyle = true
                 )
             }
 
@@ -482,17 +466,13 @@ fun ResultScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            if (displayedCaprice != null) {
-                val isAuthor = currentUserId.isNotBlank() && displayedCaprice.userId == currentUserId
-                val finalDecision = displayedCaprice.finalDecision
-                val isSavingDecision = vmState?.isSavingFinalDecision == true
-
+            if (displayedCaprice != null && isAuthor) {
                 FinalDecisionCard(
                     caprice = displayedCaprice,
-                    isAuthor = isAuthor,
+                    isAuthor = true,
                     totalVotes = totalVotes,
-                    finalDecision = finalDecision,
-                    isSaving = isSavingDecision,
+                    finalDecision = displayedCaprice.finalDecision,
+                    isSaving = vmState?.isSavingFinalDecision == true,
                     errorMessage = vmState?.errorMessage?.let { localizedUiMessage(it) },
                     onClearError = { viewModel?.clearError() },
                     onSelectDecision = { option ->
@@ -501,23 +481,6 @@ fun ResultScreen(
                         }
                     }
                 )
-            }
-
-            if (viewModel != null && displayedCaprice != null) {
-                Spacer(modifier = Modifier.height(14.dp))
-                OutlinedButton(
-                    onClick = { showCommentsSheet = true },
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, Color(0xFF2C2C30)),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = stringResource(R.string.comments_button_label),
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp
-                    )
-                }
             }
 
             Spacer(modifier = Modifier.height(20.dp))
