@@ -130,9 +130,9 @@ class CapriceUiSmokeTest {
         composeTestRule.setContent {
             FeedItemsList(
                 items = items,
-                totalCount = 25,
                 hasMore = true,
                 isBackgroundSyncing = false,
+                showDistantSection = true,
                 onLoadMore = { loadedMore = true },
                 nowMillis = now,
                 onSelectFeedItem = {},
@@ -328,9 +328,9 @@ class CapriceUiSmokeTest {
         composeTestRule.setContent {
             FeedItemsList(
                 items = items,
-                totalCount = 1,
                 hasMore = false,
                 isBackgroundSyncing = false,
+                showDistantSection = false,
                 onLoadMore = {},
                 nowMillis = now,
                 onSelectFeedItem = {},

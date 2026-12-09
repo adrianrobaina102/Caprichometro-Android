@@ -4,6 +4,14 @@ permissions:
   contents: read
 
 on:
+  push:
+    branches:
+      - main
+      - develop
+  pull_request:
+    branches:
+      - main
+      - develop
   workflow_dispatch:
 
 concurrency:
@@ -60,8 +68,8 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x ./gradlew
 
-      - name: Run unit tests, Lint & AndroidTest compilation
-        run: ./gradlew testDebugUnitTest lintDebug compileDebugAndroidTestKotlin --no-daemon --console=plain
+      - name: Run unit tests, Lint & test compilation
+        run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:compileDebugAndroidTestKotlin :benchmark:compileBenchmarkKotlin --no-daemon --console=plain
 
       - name: Upload test & Lint reports
         if: always()
