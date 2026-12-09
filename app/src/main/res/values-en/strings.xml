@@ -64,14 +64,6 @@
     <string name="home_find_friends">Find friends</string>
     <string name="home_far_section_title">Further away</string>
     <string name="home_far_section_badge">&gt; 50 km</string>
-    <plurals name="home_pagination_showing">
-        <item quantity="one">Showing %1$d of %2$d caprice</item>
-        <item quantity="other">Showing %1$d of %2$d caprices</item>
-    </plurals>
-    <plurals name="home_pagination_all_shown">
-        <item quantity="one">Showing %1$d available caprice</item>
-        <item quantity="other">Showing all %1$d available caprices</item>
-    </plurals>
     <plurals name="home_pagination_load_more">
         <item quantity="one">Load %1$d more</item>
         <item quantity="other">Load %1$d more</item>
@@ -119,7 +111,6 @@
     <string name="create_audience_sub_pick">Only the people you select can see and vote on it.</string>
     <string name="create_audience_sub_all_friends">Your current friends and anyone you accept later can see and vote.</string>
     <string name="create_general_title">Also show in General</string>
-    <string name="create_general_preparing">Preparing approximate location…</string>
     <string name="create_general_enabled">Enabled · also visible in General</string>
     <string name="create_general_default_off">Off by default</string>
     <string name="create_general_description">Let other users discover this caprice.</string>
@@ -312,8 +303,6 @@
     <string name="feed_comment_plan_1">Great plan if you head out now, harder later 😂</string>
     <string name="feed_comment_plan_2">Count me in if there is still room.</string>
     <string name="home_friends_button_cd">Friends and requests</string>
-    <string name="home_pagination_showing_loaded">Showing %1$d polls</string>
-    <string name="home_pagination_load_more_generic">Load more</string>
     <string name="action_save">Save</string>
     <string name="auth_birthday_input_hint">MM/DD/YYYY</string>
     <string name="auth_logo_cd">Caprichómetro Logo</string>
@@ -360,8 +349,6 @@
     <string name="friends_invite_share_cta">Share invite</string>
     <string name="friends_invite_copy_cta">Copy direct link</string>
     <string name="poll_loading_question">Loading poll from Firebase…</string>
-    <string name="poll_audience_general_type">GENERAL · %1$s</string>
-    <string name="poll_audience_friends_only">FRIENDS ONLY</string>
     <string name="poll_status_in_progress">VOTING IN PROGRESS</string>
     <string name="poll_status_closed_final">Voting closed · Final results</string>
     <string name="poll_status_vote_saved">Your vote is saved.</string>
@@ -370,11 +357,6 @@
     <string name="poll_status_pick_option">Choose an option.</string>
     <string name="poll_subtitle_community_opine">for the community to weigh in</string>
     <string name="poll_subtitle_friends_opine">for your friends to weigh in</string>
-    <string name="poll_closed_at">Closed at %1$s</string>
-    <string name="poll_closes_at">Closes at %1$s</string>
-    <string name="poll_expired_headline_fallback">Voting closed!</string>
-    <string name="poll_expired_subtitle_fallback">Check the final verdict below.</string>
-    <string name="poll_view_verdict_cta">View verdict screen 🏆</string>
     <string name="poll_selected_cd">Selected</string>
     <string name="poll_votes_empty_public">No votes yet</string>
     <string name="poll_votes_empty_friends">No friend votes yet</string>

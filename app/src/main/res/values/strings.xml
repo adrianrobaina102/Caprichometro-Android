@@ -64,14 +64,6 @@
     <string name="home_find_friends">Buscar amigos</string>
     <string name="home_far_section_title">Caprichos más lejanos</string>
     <string name="home_far_section_badge">&gt; 50 km</string>
-    <plurals name="home_pagination_showing">
-        <item quantity="one">Mostrando %1$d de %2$d capricho</item>
-        <item quantity="other">Mostrando %1$d de %2$d caprichos</item>
-    </plurals>
-    <plurals name="home_pagination_all_shown">
-        <item quantity="one">Mostrando el %1$d capricho disponible</item>
-        <item quantity="other">Mostrando los %1$d caprichos disponibles</item>
-    </plurals>
     <plurals name="home_pagination_load_more">
         <item quantity="one">Cargar %1$d más</item>
         <item quantity="other">Cargar %1$d más</item>
@@ -119,7 +111,6 @@
     <string name="create_audience_sub_pick">Solo las personas seleccionadas podrán verla y votar.</string>
     <string name="create_audience_sub_all_friends">Tus amigos actuales y los que aceptes después podrán verla y votar.</string>
     <string name="create_general_title">Mostrar también en General</string>
-    <string name="create_general_preparing">Preparando ubicación aproximada…</string>
     <string name="create_general_enabled">Activado · visible también en General</string>
     <string name="create_general_default_off">Apagado por defecto</string>
     <string name="create_general_description">Haz que otros usuarios puedan descubrir este capricho.</string>
@@ -312,8 +303,6 @@
     <string name="feed_comment_plan_1">Planazo si vais ya, luego da pereza salir 😂</string>
     <string name="feed_comment_plan_2">Yo me apunto si queda sitio todavía.</string>
     <string name="home_friends_button_cd">Amigos y solicitudes</string>
-    <string name="home_pagination_showing_loaded">Mostrando %1$d caprichos</string>
-    <string name="home_pagination_load_more_generic">Cargar más</string>
     <string name="action_save">Guardar</string>
     <string name="auth_birthday_input_hint">DD/MM/AAAA</string>
     <string name="auth_logo_cd">Logo Caprichómetro</string>
@@ -360,8 +349,6 @@
     <string name="friends_invite_share_cta">Compartir invitación</string>
     <string name="friends_invite_copy_cta">Copiar enlace directo</string>
     <string name="poll_loading_question">Cargando duda desde Firebase…</string>
-    <string name="poll_audience_general_type">GENERAL · %1$s</string>
-    <string name="poll_audience_friends_only">SOLO TUS AMIGOS</string>
     <string name="poll_status_in_progress">VOTACIÓN EN CURSO</string>
     <string name="poll_status_closed_final">Votación cerrada · Resultados finales</string>
     <string name="poll_status_vote_saved">Tu voto está guardado.</string>
@@ -370,11 +357,6 @@
     <string name="poll_status_pick_option">Elige una opción.</string>
     <string name="poll_subtitle_community_opine">para que la comunidad opine</string>
     <string name="poll_subtitle_friends_opine">para que tus amigos opinen</string>
-    <string name="poll_closed_at">Cerró a las %1$s</string>
-    <string name="poll_closes_at">Cierra a las %1$s</string>
-    <string name="poll_expired_headline_fallback">¡Votación cerrada!</string>
-    <string name="poll_expired_subtitle_fallback">Consulta el veredicto final a continuación.</string>
-    <string name="poll_view_verdict_cta">Ver pantalla de veredicto 🏆</string>
     <string name="poll_selected_cd">Seleccionado</string>
     <string name="poll_votes_empty_public">Todavía no hay votos</string>
     <string name="poll_votes_empty_friends">Todavía no hay votos de amigos</string>

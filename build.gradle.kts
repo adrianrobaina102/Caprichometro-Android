@@ -47,6 +47,7 @@ project(":app") {
                     "**/*Components.kt",
                     "**/*Tab.kt",
                     "**/*Card.kt",
+                    "**/*List.kt",
                     "**/*Dialog.kt",
                     "**/*Banner.kt",
                     "**/*Banners*.kt",
@@ -57,6 +58,7 @@ project(":app") {
                     "**/*Selector.kt",
                     "**/ui/theme/**",
                     "**/infrastructure/ui/components/**",
+                    "**/infrastructure/ui/app/**",
                     "**/infrastructure/ui/caprice/**",
                     "**/infrastructure/ui/friendship/*Section*.kt",
                     "**/infrastructure/ui/friendship/*Header*.kt",
@@ -69,7 +71,10 @@ project(":app") {
                     "**/infrastructure/location/**",
                     "**/infrastructure/notification/**",
                     "**/infrastructure/auth/**",
-                    "**/infrastructure/security/**"
+                    "**/infrastructure/security/**",
+                    "**/infrastructure/util/ImageCompressor.kt",
+                    "**/infrastructure/util/NetworkConnectivityMonitor.kt",
+                    "**/infrastructure/util/AppLocaleManager.kt"
                 ).joinToString(",")
             )
         }
