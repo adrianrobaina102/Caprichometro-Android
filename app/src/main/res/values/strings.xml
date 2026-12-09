@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="PluralsCandidate,Typos,TypographyDashes">
     <string name="app_name">Caprichómetro</string>
 
     <!-- Comunes y navegación -->
@@ -299,7 +299,6 @@
     <string name="home_general_empty_body">Cuando otros usuarios publiquen dudas con General activado, aparecerán aquí ordenadas por cercanía.</string>
     <string name="home_own_avatar_active_cd">Tu capricho activo en curso, abrir encuesta</string>
     <string name="home_own_avatar_profile_cd">Abrir tu perfil</string>
-    <string name="home_own_active_badge">Tu duda en vivo</string>
     <string name="feed_comments_preview_count">%1$d comentarios de muestra</string>
     <string name="feed_comments_sheet_title">Comentarios</string>
     <string name="feed_comments_preview_badge">Vista previa visual · No se envían ni guardan comentarios</string>
@@ -560,7 +559,6 @@
     <string name="create_default_otro_b">No</string>
     <string name="comments_empty">Todavía no hay comentarios. ¡Sé el primero!</string>
     <string name="comments_preview_empty">Comentarios · Sé el primero en opinar</string>
-    <string name="comments_latest_preview">@%1$s: %2$s</string>
     <string name="comments_input_placeholder">Añade un comentario…</string>
     <string name="comments_send_cd">Enviar comentario</string>
     <string name="comments_delete_cd">Eliminar comentario</string>
@@ -570,7 +568,6 @@
     <string name="poll_delete_dialog_title">¿Eliminar este capricho?</string>
     <string name="poll_delete_dialog_body">Se eliminarán la publicación, los votos y los comentarios asociados de forma permanente.</string>
     <string name="poll_deleted_toast">Capricho eliminado</string>
-    <string name="poll_deleted_notice">Este capricho fue eliminado por su autor.</string>
     <string name="poll_edit_button">Editar capricho</string>
     <string name="poll_edit_sheet_title">Editar capricho (sin votos)</string>
     <string name="poll_edit_save_button">Guardar cambios</string>

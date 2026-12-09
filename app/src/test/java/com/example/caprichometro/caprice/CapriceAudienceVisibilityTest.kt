@@ -467,13 +467,13 @@ class CapriceAudienceVisibilityTest {
         assertThat(initialBatch.items.map { it.caprice.id }).containsExactly("far_new", "local_old")
         assertThat(initialBatch.items).allMatch { it.approximateDistanceMeters == null }
 
-        // Al concederse permiso, recalcula distancias en memoria sin volver a consultar Firestore
+        // Al concederse permiso, recalcula distancias en memoria sin volver a consultar Firestore (mantiene orden cronológico)
         permissionGranted = true
         val refreshed = useCase.refreshCachedDistances(currentUserId = "me", visiblePageLimit = 20)
         assertThat(refreshed).isNotNull
-        assertThat(refreshed!!.items.map { it.caprice.id }).containsExactly("local_old", "far_new")
-        assertThat(refreshed.items[0].approximateDistanceMeters).isLessThan(5_000.0)
-        assertThat(refreshed.items[1].approximateDistanceMeters).isGreaterThan(50_000.0)
+        assertThat(refreshed!!.items.map { it.caprice.id }).containsExactly("far_new", "local_old")
+        assertThat(refreshed.items[0].approximateDistanceMeters).isGreaterThan(50_000.0)
+        assertThat(refreshed.items[1].approximateDistanceMeters).isLessThan(5_000.0)
         io.mockk.coVerify(exactly = 1) { capriceRepo.getCaprices("f_a", 100) }
         io.mockk.coVerify(exactly = 1) { capriceRepo.getCaprices("f_b", 100) }
     }
@@ -549,9 +549,9 @@ class CapriceAudienceVisibilityTest {
         ).toList().last()
 
         assertThat(finalBatch.hasViewerLocation).isTrue()
-        assertThat(finalBatch.items.map { it.caprice.id }).containsExactly("legacy_friend", "explicit_cell")
-        assertThat(finalBatch.items[0].approximateDistanceMeters).isLessThan(5_000.0)
-        assertThat(finalBatch.items[1].approximateDistanceMeters).isGreaterThan(50_000.0)
+        assertThat(finalBatch.items.map { it.caprice.id }).containsExactly("explicit_cell", "legacy_friend")
+        assertThat(finalBatch.items[0].approximateDistanceMeters).isGreaterThan(50_000.0)
+        assertThat(finalBatch.items[1].approximateDistanceMeters).isLessThan(5_000.0)
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="PluralsCandidate,Typos,TypographyDashes">
     <string name="app_name">Caprichómetro</string>
 
     <!-- Common & navigation -->
@@ -299,7 +299,6 @@
     <string name="home_general_empty_body">When other users post polls with General enabled, they will show up here sorted by distance.</string>
     <string name="home_own_avatar_active_cd">Your active caprice is live, open poll</string>
     <string name="home_own_avatar_profile_cd">Open your profile</string>
-    <string name="home_own_active_badge">Your poll is live</string>
     <string name="feed_comments_preview_count">%1$d sample comments</string>
     <string name="feed_comments_sheet_title">Comments</string>
     <string name="feed_comments_preview_badge">Visual preview · Comments are neither sent nor saved</string>
@@ -560,7 +559,6 @@
     <string name="create_default_otro_b">No</string>
     <string name="comments_empty">No comments yet. Be the first!</string>
     <string name="comments_preview_empty">Comments · Be the first to comment</string>
-    <string name="comments_latest_preview">@%1$s: %2$s</string>
     <string name="comments_input_placeholder">Add a comment…</string>
     <string name="comments_send_cd">Send comment</string>
     <string name="comments_delete_cd">Delete comment</string>
@@ -570,7 +568,6 @@
     <string name="poll_delete_dialog_title">Delete this caprice?</string>
     <string name="poll_delete_dialog_body">This will permanently remove the poll, its votes, and its comments.</string>
     <string name="poll_deleted_toast">Caprice deleted</string>
-    <string name="poll_deleted_notice">This caprice was deleted by its author.</string>
     <string name="poll_edit_button">Edit caprice</string>
     <string name="poll_edit_sheet_title">Edit caprice (no votes yet)</string>
     <string name="poll_edit_save_button">Save changes</string>

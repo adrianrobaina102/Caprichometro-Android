@@ -123,7 +123,7 @@ class CapriceViewModelNearbyTest {
                 currentUserId = "user_1",
                 includeCache = any(),
                 initialBatchSize = 5,
-                pageSize = 20
+                pageSize = 10
             )
         } answers {
             flowOf(ProgressiveFeedBatch(listOf(sampleItem), isFromCache = false, isComplete = true))
@@ -137,7 +137,7 @@ class CapriceViewModelNearbyTest {
         assertThat(vm.state.value.nearbyFeedItems).hasSize(1)
         assertThat(vm.state.value.hasLoadedNearbyFeed).isTrue()
         verify(exactly = 1) {
-            getNearbyCapricesUseCase.observeProgressiveFeed("user_1", includeCache = true, initialBatchSize = 5, pageSize = 20)
+            getNearbyCapricesUseCase.observeProgressiveFeed("user_1", includeCache = true, initialBatchSize = 5, pageSize = 10)
         }
 
         // A los 30s conserva caché sin consultar de nuevo
@@ -145,7 +145,7 @@ class CapriceViewModelNearbyTest {
         vm.loadNearbyFeedIfNeeded()
         advanceUntilIdle()
         verify(exactly = 1) {
-            getNearbyCapricesUseCase.observeProgressiveFeed("user_1", includeCache = any(), initialBatchSize = 5, pageSize = 20)
+            getNearbyCapricesUseCase.observeProgressiveFeed("user_1", includeCache = any(), initialBatchSize = 5, pageSize = 10)
         }
 
         // Al pasar 60s desde la última carga vuelve a consultar
@@ -153,7 +153,7 @@ class CapriceViewModelNearbyTest {
         vm.loadNearbyFeedIfNeeded()
         advanceUntilIdle()
         verify(exactly = 2) {
-            getNearbyCapricesUseCase.observeProgressiveFeed("user_1", includeCache = any(), initialBatchSize = 5, pageSize = 20)
+            getNearbyCapricesUseCase.observeProgressiveFeed("user_1", includeCache = any(), initialBatchSize = 5, pageSize = 10)
         }
 
         // Refresco manual invalida perfiles y recarga sin caché incluso dentro de la ventana
@@ -161,7 +161,7 @@ class CapriceViewModelNearbyTest {
         advanceUntilIdle()
         verify(exactly = 1) { profileCacheControl.invalidateAll() }
         verify(exactly = 1) {
-            getNearbyCapricesUseCase.observeProgressiveFeed("user_1", includeCache = false, initialBatchSize = 5, pageSize = 20)
+            getNearbyCapricesUseCase.observeProgressiveFeed("user_1", includeCache = false, initialBatchSize = 5, pageSize = 10)
         }
     }
 
@@ -177,7 +177,7 @@ class CapriceViewModelNearbyTest {
         // Al cambiar a user_2 con permiso concedido, no filtra caché anterior
         every { locationRepository.hasLocationPermission() } returns true
         every {
-            getNearbyCapricesUseCase.observeProgressiveFeed("user_2", includeCache = true, initialBatchSize = 5, pageSize = 20)
+            getNearbyCapricesUseCase.observeProgressiveFeed("user_2", includeCache = true, initialBatchSize = 5, pageSize = 10)
         } returns flowOf(ProgressiveFeedBatch(emptyList(), isFromCache = false, isComplete = true))
         currentUid = "user_2"
         vm.loadNearbyFeedIfNeeded()
@@ -186,7 +186,7 @@ class CapriceViewModelNearbyTest {
         assertThat(vm.state.value.nearbyNeedsLocationPermission).isFalse()
         assertThat(vm.state.value.hasLoadedNearbyFeed).isTrue()
         verify(exactly = 1) {
-            getNearbyCapricesUseCase.observeProgressiveFeed("user_2", includeCache = true, initialBatchSize = 5, pageSize = 20)
+            getNearbyCapricesUseCase.observeProgressiveFeed("user_2", includeCache = true, initialBatchSize = 5, pageSize = 10)
         }
     }
 
@@ -240,7 +240,8 @@ class CapriceViewModelNearbyTest {
                 initialBatchSize = 5,
                 perFriendLimit = 100,
                 totalLimit = 200,
-                includeCache = any()
+                includeCache = any(),
+                pageSize = 10
             )
         } answers {
             flowOf(ProgressiveFeedBatch(emptyList(), isFromCache = false, isComplete = true))
@@ -255,7 +256,7 @@ class CapriceViewModelNearbyTest {
         advanceUntilIdle()
 
         verify(exactly = 1) {
-            getFriendsCapricesUseCase.observeProgressiveFeed("user_1", 5, 100, 200, includeCache = true)
+            getFriendsCapricesUseCase.observeProgressiveFeed("user_1", 5, 100, 200, includeCache = true, pageSize = 10)
         }
         verify(exactly = 0) { profileCacheControl.invalidateAll() }
         verify(exactly = 0) { capriceCacheControl.invalidateAll() }
@@ -264,7 +265,7 @@ class CapriceViewModelNearbyTest {
         advanceUntilIdle()
 
         verify(exactly = 1) {
-            getFriendsCapricesUseCase.observeProgressiveFeed("user_1", 5, 100, 200, includeCache = false)
+            getFriendsCapricesUseCase.observeProgressiveFeed("user_1", 5, 100, 200, includeCache = false, pageSize = 10)
         }
         verify(exactly = 1) { profileCacheControl.invalidateAll() }
         verify(exactly = 1) { capriceCacheControl.invalidateAll() }
@@ -302,11 +303,11 @@ class CapriceViewModelNearbyTest {
         }
 
         every {
-            getFriendsCapricesUseCase.observeProgressiveFeed("user_1", 5, 100, 200, any())
+            getFriendsCapricesUseCase.observeProgressiveFeed("user_1", 5, 100, 200, any(), pageSize = 10)
         } returns flowOf(ProgressiveFeedBatch(friendItems, isFromCache = false, isComplete = true))
         every { locationRepository.hasLocationPermission() } returns true
         every {
-            getNearbyCapricesUseCase.observeProgressiveFeed("user_1", any(), 5, 20)
+            getNearbyCapricesUseCase.observeProgressiveFeed("user_1", any(), 5, 10)
         } returns flowOf(ProgressiveFeedBatch(nearbyItems, isFromCache = false, isComplete = true))
 
         val vm = createViewModel()
@@ -314,26 +315,38 @@ class CapriceViewModelNearbyTest {
         vm.loadNearbyFeed()
         advanceUntilIdle()
 
-        assertThat(vm.state.value.feedItems).hasSize(20)
+        assertThat(vm.state.value.feedItems).hasSize(10)
         assertThat(vm.state.value.totalFriendsFeedCount).isEqualTo(25)
         assertThat(vm.state.value.hasMoreFriendsFeed).isTrue()
 
         vm.loadMoreFriendsFeed()
+        advanceUntilIdle()
+        assertThat(vm.state.value.feedItems).hasSize(20)
+        assertThat(vm.state.value.hasMoreFriendsFeed).isTrue()
+
+        vm.loadMoreFriendsFeed()
+        advanceUntilIdle()
         assertThat(vm.state.value.feedItems).hasSize(25)
         assertThat(vm.state.value.hasMoreFriendsFeed).isFalse()
 
-        assertThat(vm.state.value.nearbyFeedItems).hasSize(20)
+        assertThat(vm.state.value.nearbyFeedItems).hasSize(10)
         assertThat(vm.state.value.totalNearbyFeedCount).isEqualTo(23)
         assertThat(vm.state.value.hasMoreNearbyFeed).isTrue()
 
         vm.loadMoreNearbyFeed()
+        advanceUntilIdle()
+        assertThat(vm.state.value.nearbyFeedItems).hasSize(20)
+        assertThat(vm.state.value.hasMoreNearbyFeed).isTrue()
+
+        vm.loadMoreNearbyFeed()
+        advanceUntilIdle()
         assertThat(vm.state.value.nearbyFeedItems).hasSize(23)
         assertThat(vm.state.value.hasMoreNearbyFeed).isFalse()
 
-        // Un refresco manual vuelve a mostrar la primera página de 20
+        // Un refresco manual vuelve a mostrar la primera página de 10
         vm.loadFriendsFeed(isManualRefresh = true)
         advanceUntilIdle()
-        assertThat(vm.state.value.feedItems).hasSize(20)
+        assertThat(vm.state.value.feedItems).hasSize(10)
         assertThat(vm.state.value.hasMoreFriendsFeed).isTrue()
     }
 
@@ -354,7 +367,7 @@ class CapriceViewModelNearbyTest {
         }
 
         every {
-            getFriendsCapricesUseCase.observeProgressiveFeed("user_1", 5, 100, 200, true)
+            getFriendsCapricesUseCase.observeProgressiveFeed("user_1", 5, 100, 200, true, pageSize = 10)
         } returns flow {
             emit(ProgressiveFeedBatch(allItems.take(5), isFromCache = false, isComplete = false))
             delay(500L)
@@ -428,26 +441,26 @@ class CapriceViewModelNearbyTest {
         }
 
         every {
-            getFriendsCapricesUseCase.observeProgressiveFeed("user_1", 5, 100, 200, true)
+            getFriendsCapricesUseCase.observeProgressiveFeed("user_1", 5, 100, 200, true, pageSize = 10)
         } returns flowOf(
             ProgressiveFeedBatch(
-                items = allItems.take(20),
+                items = allItems.take(10),
                 isFromCache = false,
                 isComplete = true,
                 totalAvailableCount = 35
             )
         )
         every {
-            getFriendsCapricesUseCase.observeNextPage("user_1", 20, 5, 20)
+            getFriendsCapricesUseCase.observeNextPage("user_1", 10, 5, 10)
         } returns flowOf(
             ProgressiveFeedBatch(
-                items = allItems.take(25),
+                items = allItems.take(15),
                 isFromCache = false,
                 isComplete = false,
                 totalAvailableCount = 35
             ),
             ProgressiveFeedBatch(
-                items = allItems,
+                items = allItems.take(20),
                 isFromCache = false,
                 isComplete = true,
                 totalAvailableCount = 35
@@ -463,36 +476,24 @@ class CapriceViewModelNearbyTest {
         assertThat(vm.state.value.isFeedLoading).isFalse()
         assertThat(vm.state.value.isFriendsBackgroundSyncing).isTrue()
 
-        // Resto de página 1 avanza de 5 en 5 (10 -> 15 -> 20)
+        // Resto de página 1 avanza de 5 en 5 (10)
         testScheduler.advanceTimeBy(60L)
         testScheduler.runCurrent()
         assertThat(vm.state.value.feedItems).hasSize(10)
-
-        testScheduler.advanceTimeBy(60L)
-        testScheduler.runCurrent()
-        assertThat(vm.state.value.feedItems).hasSize(15)
-
-        testScheduler.advanceTimeBy(60L)
-        testScheduler.runCurrent()
-        assertThat(vm.state.value.feedItems).hasSize(20)
         assertThat(vm.state.value.totalFriendsFeedCount).isEqualTo(35)
         assertThat(vm.state.value.hasMoreFriendsFeed).isTrue()
         assertThat(vm.state.value.isFriendsBackgroundSyncing).isFalse()
 
-        // Página 2 bajo demanda llama observeNextPage, revela primeros 5 (25) de inmediato y luego 30 -> 35
+        // Página 2 bajo demanda llama observeNextPage, revela primeros 5 (15) de inmediato y luego 20
         vm.loadMoreFriendsFeed()
         testScheduler.runCurrent()
-        assertThat(vm.state.value.feedItems).hasSize(25)
-        verify(exactly = 1) { getFriendsCapricesUseCase.observeNextPage("user_1", 20, 5, 20) }
+        assertThat(vm.state.value.feedItems).hasSize(15)
+        verify(exactly = 1) { getFriendsCapricesUseCase.observeNextPage("user_1", 10, 5, 10) }
 
         testScheduler.advanceTimeBy(60L)
         testScheduler.runCurrent()
-        assertThat(vm.state.value.feedItems).hasSize(30)
-
-        testScheduler.advanceTimeBy(60L)
-        testScheduler.runCurrent()
-        assertThat(vm.state.value.feedItems).hasSize(35)
-        assertThat(vm.state.value.hasMoreFriendsFeed).isFalse()
+        assertThat(vm.state.value.feedItems).hasSize(20)
+        assertThat(vm.state.value.hasMoreFriendsFeed).isTrue()
         assertThat(vm.state.value.isFriendsBackgroundSyncing).isFalse()
     }
 
@@ -513,14 +514,14 @@ class CapriceViewModelNearbyTest {
         val itemWithDistance = rawItem.copy(approximateDistanceMeters = 1_500.0)
 
         every {
-            getFriendsCapricesUseCase.observeProgressiveFeed("user_1", 5, 100, 200, true)
+            getFriendsCapricesUseCase.observeProgressiveFeed("user_1", 5, 100, 200, true, pageSize = 10)
         } returns flowOf(ProgressiveFeedBatch(listOf(rawItem), isFromCache = false, isComplete = true))
         every { locationRepository.hasLocationPermission() } returns true
         coEvery { locationRepository.currentApproximateLocation() } returns Result.success(
             ApproximateLocation(latitude = 40.4168, longitude = -3.7038)
         )
         coEvery {
-            getFriendsCapricesUseCase.refreshCachedDistances("user_1", 20)
+            getFriendsCapricesUseCase.refreshCachedDistances("user_1", 10)
         } returns ProgressiveFeedBatch(listOf(itemWithDistance), isFromCache = false, isComplete = true)
 
         val vm = createViewModel()
@@ -533,7 +534,7 @@ class CapriceViewModelNearbyTest {
 
         assertThat(vm.state.value.isLocationPermissionGranted).isTrue()
         assertThat(vm.state.value.feedItems.single().approximateDistanceMeters).isEqualTo(1_500.0)
-        coVerify(exactly = 1) { getFriendsCapricesUseCase.refreshCachedDistances("user_1", 20) }
+        coVerify(exactly = 1) { getFriendsCapricesUseCase.refreshCachedDistances("user_1", 10) }
     }
 
     @Test
@@ -637,7 +638,7 @@ class CapriceViewModelNearbyTest {
         coEvery { userProfileRepo.getCachedUserById("user_1") } returns null
         coEvery { userProfileRepo.updateLocationCell("user_1", "v1_2608_3525") } returns Result.success(Unit)
         every {
-            getFriendsCapricesUseCase.observeProgressiveFeed("user_1", 5, 100, 200, any())
+            getFriendsCapricesUseCase.observeProgressiveFeed("user_1", 5, 100, 200, any(), pageSize = 10)
         } returns flow {
             emit(ProgressiveFeedBatch(listOf(rawItem), isFromCache = false, isComplete = false, hasViewerLocation = false))
             delay(50)
@@ -645,7 +646,7 @@ class CapriceViewModelNearbyTest {
             emit(ProgressiveFeedBatch(listOf(rawItem), isFromCache = false, isComplete = true, hasViewerLocation = false))
         }
         coEvery {
-            getFriendsCapricesUseCase.refreshCachedDistances("user_1", 20)
+            getFriendsCapricesUseCase.refreshCachedDistances("user_1", 10)
         } answers {
             if (snapshotReady) {
                 ProgressiveFeedBatch(listOf(itemWithDistance), isFromCache = false, isComplete = true, hasViewerLocation = true)
@@ -666,7 +667,7 @@ class CapriceViewModelNearbyTest {
 
         assertThat(vm.state.value.feedItems.single().approximateDistanceMeters).isEqualTo(1_500.0)
         assertThat(vm.state.value.isLocationPermissionGranted).isTrue()
-        coVerify(atLeast = 1) { getFriendsCapricesUseCase.refreshCachedDistances("user_1", 20) }
+        coVerify(atLeast = 1) { getFriendsCapricesUseCase.refreshCachedDistances("user_1", 10) }
         coVerify(exactly = 1) { userProfileRepo.updateLocationCell("user_1", "v1_2608_3525") }
 
         // Una recarga posterior sin cambio de celda no vuelve a escribir en users/{uid}
@@ -805,7 +806,7 @@ class CapriceViewModelNearbyTest {
 
         every { locationRepository.hasLocationPermission() } returns true
         every {
-            getNearbyCapricesUseCase.observeProgressiveFeed("user_1", includeCache = true, initialBatchSize = 5, pageSize = 20)
+            getNearbyCapricesUseCase.observeProgressiveFeed("user_1", includeCache = true, initialBatchSize = 5, pageSize = 10)
         } returns flowOf(
             ProgressiveFeedBatch(
                 items = listOf(item1),
@@ -816,7 +817,7 @@ class CapriceViewModelNearbyTest {
             )
         )
         every {
-            getNearbyCapricesUseCase.observeNextPage("user_1", currentLoadedCount = 1, initialBatchSize = 5, pageSize = 20)
+            getNearbyCapricesUseCase.observeNextPage("user_1", currentLoadedCount = 1, initialBatchSize = 5, pageSize = 10)
         } returns flowOf(
             ProgressiveFeedBatch(
                 items = listOf(item1, item2),
@@ -851,7 +852,7 @@ class CapriceViewModelNearbyTest {
         )
         every { locationRepository.hasLocationPermission() } returns true
         every {
-            getNearbyCapricesUseCase.observeProgressiveFeed("user_1", includeCache = true, initialBatchSize = 5, pageSize = 20)
+            getNearbyCapricesUseCase.observeProgressiveFeed("user_1", includeCache = true, initialBatchSize = 5, pageSize = 10)
         } returns flowOf(
             ProgressiveFeedBatch(
                 items = listOf(item),
@@ -875,7 +876,7 @@ class CapriceViewModelNearbyTest {
         vm.loadNearbyFeedIfNeeded()
         advanceUntilIdle()
         verify(exactly = 2) {
-            getNearbyCapricesUseCase.observeProgressiveFeed("user_1", includeCache = true, initialBatchSize = 5, pageSize = 20)
+            getNearbyCapricesUseCase.observeProgressiveFeed("user_1", includeCache = true, initialBatchSize = 5, pageSize = 10)
         }
     }
 
@@ -974,7 +975,7 @@ class CapriceViewModelNearbyTest {
         )
         every { locationRepository.hasLocationPermission() } returns true
         every {
-            getNearbyCapricesUseCase.observeProgressiveFeed("user_1", includeCache = true, initialBatchSize = 5, pageSize = 20)
+            getNearbyCapricesUseCase.observeProgressiveFeed("user_1", includeCache = true, initialBatchSize = 5, pageSize = 10)
         } returns flowOf(
             ProgressiveFeedBatch(items = nearbyItems, isFromCache = false, isComplete = true, totalAvailableCount = 2)
         )
@@ -993,6 +994,10 @@ class CapriceViewModelNearbyTest {
 
         vm.updateSessionFriends(listOf(friendA, friendB))
         vm.loadFriendsFeed()
+        advanceUntilIdle()
+        assertThat(vm.state.value.feedItems).hasSize(10)
+
+        vm.loadMoreFriendsFeed()
         advanceUntilIdle()
         assertThat(vm.state.value.feedItems).hasSize(20)
 
@@ -1062,16 +1067,16 @@ class CapriceViewModelNearbyTest {
         vm.updateSessionFriends(listOf(friendA))
         vm.loadFriendsFeed()
         advanceUntilIdle()
-        assertThat(vm.state.value.feedItems).hasSize(20)
+        assertThat(vm.state.value.feedItems).hasSize(10)
 
         vm.loadMoreFriendsFeed()
         advanceUntilIdle()
-        assertThat(vm.state.value.feedItems).hasSize(40)
+        assertThat(vm.state.value.feedItems).hasSize(20)
 
-        // Sin pasar pageSize = preservedPageLimit, el GetFriendsCapricesUseCase real truncaría a 20
+        // Sin pasar pageSize = preservedPageLimit, el GetFriendsCapricesUseCase real truncaría a 10
         vm.loadFriendsFeed(isManualRefresh = true, preserveVisiblePage = true)
         advanceUntilIdle()
-        assertThat(vm.state.value.feedItems).hasSize(40)
+        assertThat(vm.state.value.feedItems).hasSize(20)
         assertThat(vm.state.value.totalFriendsFeedCount).isEqualTo(45)
     }
 
@@ -1080,7 +1085,7 @@ class CapriceViewModelNearbyTest {
         val locationCacheControl: com.example.caprichometro.domain.model.LocationCacheControl = mockk(relaxed = true)
         every { locationRepository.hasLocationPermission() } returns true
         every {
-            getNearbyCapricesUseCase.observeProgressiveFeed("user_1", includeCache = false, initialBatchSize = 5, pageSize = 20)
+            getNearbyCapricesUseCase.observeProgressiveFeed("user_1", includeCache = false, initialBatchSize = 5, pageSize = 10)
         } returns flowOf(
             ProgressiveFeedBatch(items = emptyList(), isFromCache = false, isComplete = true, totalAvailableCount = 0)
         )

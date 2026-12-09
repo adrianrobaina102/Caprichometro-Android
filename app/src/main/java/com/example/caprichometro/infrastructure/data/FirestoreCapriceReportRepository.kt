@@ -2,6 +2,7 @@ package com.example.caprichometro.infrastructure.data
 
 import android.content.Context
 import android.util.Log
+import androidx.core.content.edit
 import com.example.caprichometro.domain.model.CapriceReportReason
 import com.example.caprichometro.domain.repository.CapriceReportRepository
 import com.google.firebase.firestore.FieldValue
@@ -112,15 +113,15 @@ class FirestoreCapriceReportRepository(
     override fun clearLocalCache(reporterId: String?) {
         if (reporterId.isNullOrBlank()) {
             memoryCache.clear()
-            prefs?.edit()?.clear()?.apply()
+            prefs?.edit { clear() }
         } else {
             memoryCache.remove(reporterId)
-            prefs?.edit()?.remove("$KEY_PREFIX$reporterId")?.apply()
+            prefs?.edit { remove("$KEY_PREFIX$reporterId") }
         }
     }
 
     private fun persistLocally(reporterId: String, ids: Set<String>) {
         memoryCache[reporterId] = ids
-        prefs?.edit()?.putStringSet("$KEY_PREFIX$reporterId", ids)?.apply()
+        prefs?.edit { putStringSet("$KEY_PREFIX$reporterId", ids) }
     }
 }

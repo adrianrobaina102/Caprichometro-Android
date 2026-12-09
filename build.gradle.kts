@@ -49,6 +49,8 @@ project(":app") {
                     "**/*Card.kt",
                     "**/*Dialog.kt",
                     "**/*Banner.kt",
+                    "**/*Banners*.kt",
+                    "**/*CommentsPreview*.kt",
                     "**/*Row.kt",
                     "**/*Viewer.kt",
                     "**/*Button.kt",
