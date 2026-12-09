@@ -1,8 +1,10 @@
 package com.example.caprichometro.caprice
 
+import com.example.caprichometro.application.usecase.caprice.DeleteCapriceUseCase
 import com.example.caprichometro.application.usecase.caprice.ReportCapriceUseCase
 import com.example.caprichometro.application.usecase.caprice.UpdateCapriceUseCase
 import com.example.caprichometro.domain.model.Caprice
+import com.example.caprichometro.domain.model.CapriceReport
 import com.example.caprichometro.domain.model.CapriceReportReason
 import com.example.caprichometro.domain.model.Vote
 import com.example.caprichometro.domain.repository.CapriceReportRepository
@@ -113,5 +115,24 @@ class UpdateAndReportUseCaseTest {
         every { repo.getCachedReportedCapriceIds("rep_1") } returns setOf("cap_cached")
         assertThat(useCase.getReportedCapriceIds("rep_1")).containsExactly("cap_cached")
         assertThat(useCase.getCachedReportedCapriceIds("rep_1")).containsExactly("cap_cached")
+
+        val reportModel = CapriceReport("cap_1", "owner_1", "rep_1", CapriceReportReason.OFFENSIVE)
+        assertThat(reportModel.details).isEmpty()
+        assertThat(reportModel.createdAtMillis).isEqualTo(0L)
+    }
+
+    @Test
+    fun `DeleteCapriceUseCase valida autor y elimina por objeto o por id`() = runTest {
+        val repo = mockk<CapriceRepository>()
+        val useCase = DeleteCapriceUseCase(repo)
+        coEvery { repo.deleteCaprice("cap_1", "author_1") } returns Result.success(Unit)
+
+        assertThat(useCase.execute(baseCaprice.copy(id = ""), "author_1").isFailure).isTrue()
+        assertThat(useCase.execute(baseCaprice, "other").isFailure).isTrue()
+        assertThat(useCase.execute(baseCaprice, "author_1").isSuccess).isTrue()
+
+        assertThat(useCase.execute("", "author_1").isFailure).isTrue()
+        assertThat(useCase.execute("cap_1", "author_1").isSuccess).isTrue()
+        coVerify(exactly = 2) { repo.deleteCaprice("cap_1", "author_1") }
     }
 }
