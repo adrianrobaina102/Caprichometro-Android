@@ -18,7 +18,7 @@ Adrian Robaina y Daniel Luzardo
 
 | Inicio — General | Tu gente | Recuerdos del perfil |
 | --- | --- | --- |
-| <img src="shared-docs/captures/android/01_feed_general.jpg" alt="Feed General en Android" width="210"> | <img src="shared-docs/captures/android/02_friends.jpg" alt="Tu gente en Android" width="210"> | <img src="shared-docs/captures/android/03_profile_memories.jpg" alt="Recuerdos del perfil en Android" width="210"> |
+| <img src="https://raw.githubusercontent.com/DanielLuzardo/caprichometro_docs/main/captures/android/01_feed_general.jpg" alt="Feed General en Android" width="210"> | <img src="https://raw.githubusercontent.com/DanielLuzardo/caprichometro_docs/main/captures/android/02_friends.jpg" alt="Tu gente en Android" width="210"> | <img src="https://raw.githubusercontent.com/DanielLuzardo/caprichometro_docs/main/captures/android/03_profile_memories.jpg" alt="Recuerdos del perfil en Android" width="210"> |
 
 ## Tecnologías y arquitectura
 
@@ -42,7 +42,7 @@ Android Studio actualizado con JDK 21 y SDK de Android 37, más un dispositivo f
    ```
    *(Si ya lo habías clonado: `git submodule update --init --recursive`.)*
 
-2. Configura un proyecto en Firebase para el paquete `com.example.caprichometro` con **Authentication** (Correo/Contraseña y Google) y **Cloud Firestore** (reglas en [`shared-docs/firebase/firestore.rules`](shared-docs/firebase/firestore.rules)).
+2. Configura un proyecto en Firebase para el paquete `com.example.caprichometro` con **Authentication** (Correo/Contraseña y Google) y **Cloud Firestore** (reglas en [`firestore.rules`](https://github.com/DanielLuzardo/caprichometro_docs/blob/main/firebase/firestore.rules)).
 3. Coloca tu `app/google-services.json` local (ignorado por Git) y, si activas Google Sign-In, añade en `local.properties`:
    ```properties
    WEB_CLIENT_ID=<tu_web_client_id>
@@ -60,11 +60,11 @@ Abre el proyecto en Android Studio y ejecuta la configuración `app` en un dispo
 
 ## Documentación completa y licencias
 
-Toda la documentación compartida con iOS (memoria final, contrato de Firestore, reglas, decisiones técnicas y roadmap de calidad) está centralizada en [`shared-docs/`](shared-docs/README.md):
+Toda la documentación compartida con iOS (memoria final, contrato de Firestore, reglas, decisiones técnicas y roadmap de calidad) está centralizada en [`caprichometro_docs`](https://github.com/DanielLuzardo/caprichometro_docs/blob/main/README.md) (incluido como submódulo en `shared-docs/`):
 
-- [Memoria final del proyecto (PAMN)](shared-docs/memoria-pamn-inicial.md)
-- [Contrato de datos de Firebase](shared-docs/architecture/firebase-data-contract.md) y [Reglas de Firestore](shared-docs/firebase/firestore.rules)
-- [Servicios, librerías y licencias](shared-docs/architecture/services-and-libraries.md)
-- [Roadmap de calidad, tests y SonarQube](shared-docs/roadmaps/ROADMAP.md)
+- [Memoria final del proyecto (PAMN)](https://github.com/DanielLuzardo/caprichometro_docs/blob/main/memoria-pamn-inicial.md)
+- [Contrato de datos de Firebase](https://github.com/DanielLuzardo/caprichometro_docs/blob/main/architecture/firebase-data-contract.md) y [Reglas de Firestore](https://github.com/DanielLuzardo/caprichometro_docs/blob/main/firebase/firestore.rules)
+- [Servicios, librerías y licencias](https://github.com/DanielLuzardo/caprichometro_docs/blob/main/architecture/services-and-libraries.md)
+- [Roadmap de calidad, tests y SonarQube](https://github.com/DanielLuzardo/caprichometro_docs/blob/main/roadmaps/ROADMAP.md)
 
 Las dependencias de terceros (AndroidX, Jetpack Compose, Kotlin, Firebase Android SDK, Coil y librerías de pruebas) se emplean bajo licencia Apache 2.0 / MIT según su distribución oficial.
