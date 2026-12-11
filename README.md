@@ -60,11 +60,10 @@ Abre el proyecto en Android Studio y ejecuta la configuración `app` en un dispo
 
 ## Documentación completa y licencias
 
-Toda la documentación compartida con iOS (memoria final, contrato de Firestore, reglas, decisiones técnicas y roadmap de calidad) está centralizada en [`caprichometro_docs`](https://github.com/DanielLuzardo/caprichometro_docs/blob/main/README.md) (incluido como submódulo en `shared-docs/`):
+Toda la documentación compartida con iOS (memoria final, contrato de Firestore, reglas y decisiones técnicas) está centralizada en [`caprichometro_docs`](https://github.com/DanielLuzardo/caprichometro_docs/blob/main/README.md) (incluido como submódulo en `shared-docs/`):
 
 - [Memoria final del proyecto (PAMN)](https://github.com/DanielLuzardo/caprichometro_docs/blob/main/memoria-pamn-inicial.md)
 - [Contrato de datos de Firebase](https://github.com/DanielLuzardo/caprichometro_docs/blob/main/architecture/firebase-data-contract.md) y [Reglas de Firestore](https://github.com/DanielLuzardo/caprichometro_docs/blob/main/firebase/firestore.rules)
 - [Servicios, librerías y licencias](https://github.com/DanielLuzardo/caprichometro_docs/blob/main/architecture/services-and-libraries.md)
-- [Roadmap de calidad, tests y SonarQube](https://github.com/DanielLuzardo/caprichometro_docs/blob/main/roadmaps/ROADMAP.md)
 
 Las dependencias de terceros (AndroidX, Jetpack Compose, Kotlin, Firebase Android SDK, Coil y librerías de pruebas) se emplean bajo licencia Apache 2.0 / MIT según su distribución oficial.
